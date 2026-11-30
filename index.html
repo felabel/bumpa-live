@@ -1,0 +1,1030 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Bumpa Live</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: three columns. Left = money (sales/min, sticker tiles, charts). Centre = the globe, spilling past its column. Right = orders (orders/min, categories, cities, channels). Stacks to one column on phones. */
+:root {
+  --bg: #f3f2ef;
+  --ink: #111014;
+  --muted: #6f6c75;
+  --rule: #b9b6bf;
+  --panel-dark: #111014;
+  --on-dark: #ffffff;
+  --blue: #3d5cff;
+  --orange: #ff5a1f;
+  --coral: #ff7a66;
+  --green: #009444;
+  --deep: #005a2a;
+  --cream: #f6ebc4;
+  --green-soft: #cdebd9;
+  --sky: #d9e4ff;
+  --peach: #ffe2d4;
+  --gold: #f2b33d;
+  --dot-off: #d9d6de;
+  --shadow: rgba(17, 16, 20, 0.16);
+  --font-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e0d12; --ink: #f4f2f7; --muted: #9b97a5; --rule: #3c3946;
+    --panel-dark: #1a1d1c; --deep: #2a8a5f; --dot-off: #2c2a35; --shadow: rgba(80, 100, 255, 0.22);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e0d12; --ink: #f4f2f7; --muted: #9b97a5; --rule: #3c3946;
+  --panel-dark: #1a1d1c; --deep: #2a8a5f; --dot-off: #2c2a35; --shadow: rgba(80, 100, 255, 0.22);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-stretch: 100%;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  transition: background .3s ease, color .3s ease;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.num { font-variant-numeric: tabular-nums; }
+.cond { font-stretch: 62%; font-weight: 800; letter-spacing: -0.02em; }
+
+.page {
+  overflow-x: clip;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+.inner { max-width: 1560px; margin: 0 auto; }
+
+/* Header */
+.top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.mark { display: flex; align-items: baseline; gap: 10px; }
+.wordmark { font-weight: 900; font-size: 40px; letter-spacing: -0.04em; line-height: 1; }
+.event { font-weight: 900; font-stretch: 62%; font-size: 40px; line-height: 1; letter-spacing: -0.01em; color: var(--blue); text-transform: uppercase; }
+.live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 20px; text-transform: uppercase; }
+.live i { width: 11px; height: 11px; border-radius: 50%; background: var(--orange); animation: blink 1.4s infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.clock { font-family: var(--font-mono); color: var(--muted); font-size: 16px; }
+.theme-btn { margin-left: auto; width: 40px; height: 40px; border: 0; background: none; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.theme-btn:hover { background: var(--dot-off); }
+
+/* Stage */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(340px, 440px) minmax(0, 1fr) minmax(340px, 440px);
+  gap: 24px;
+  margin-top: 36px;
+  align-items: start;
+}
+.col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; min-width: 0; position: relative; z-index: 2; }
+.label {
+  font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding-bottom: 7px; margin-bottom: 12px;
+  background: radial-gradient(circle, var(--ink) 1px, transparent 1.4px) 0 100% / 6px 3px repeat-x;
+}
+.label small { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--muted); }
+
+.hero-num { font-size: clamp(56px, 6.6vw, 100px); line-height: .9; font-stretch: 62%; font-weight: 900; letter-spacing: -0.03em; white-space: nowrap; }
+.hero-cap { font-size: 20px; font-weight: 700; text-transform: uppercase; margin-top: 8px; letter-spacing: -0.01em; }
+
+/* Receipt tiles: each stat prints like an order slip with a torn bottom edge */
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ticket {
+  padding: 14px 16px 20px;
+  border-radius: 10px 10px 0 0;
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+          mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+}
+.ticket .k { border-top: 1.5px dashed currentColor; padding-top: 7px; font-family: var(--font-mono); font-size: 11px !important; letter-spacing: .02em; }
+
+/* Rolling digits */
+.od { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: top; }
+.od-strip { display: block; transition: transform .85s cubic-bezier(.16, 1, .3, 1); }
+.od-strip span, .od-s { display: block; height: 1em; line-height: 1; }
+.od-s { display: inline-block; vertical-align: top; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.roll { display: inline-block; line-height: 1; white-space: nowrap; }
+.ticket .v { display: flex; align-items: center; gap: 9px; font-size: clamp(34px, 3.2vw, 48px); font-stretch: 62%; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+.ticket .v svg { width: .66em; height: .66em; flex: none; }
+.ticket .k { font-size: 12px; font-weight: 700; text-transform: uppercase; margin-top: 6px; }
+.t-cream { background: var(--cream); color: var(--blue); }
+.t-green { background: var(--green); color: #ffffff; }
+.t-sky { background: var(--sky); color: #1b2fb0; }
+.t-peach { background: var(--peach); color: #d6400b; }
+
+/* Marquee bars */
+.marquee {
+  overflow: hidden;
+  background: var(--panel-dark);
+  color: var(--on-dark);
+  border-radius: 8px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+}
+.marquee .track { display: flex; align-items: center; gap: 22px; padding-right: 22px; white-space: nowrap; flex: none; animation: slide var(--dur, 30s) linear infinite; }
+@keyframes slide { to { transform: translateX(-100%); } }
+.marquee .big { font-size: 30px; font-stretch: 62%; font-weight: 900; line-height: 1; }
+.marquee .tiny { font-size: 9px; font-weight: 800; line-height: 1.05; text-transform: uppercase; display: inline-block; vertical-align: middle; }
+.marquee .item { display: inline-flex; align-items: center; gap: 6px; }
+.marquee .chip { padding: 4px 10px; border-radius: 999px; font-weight: 900; font-stretch: 62%; font-size: 22px; text-transform: uppercase; }
+.marquee .logo { font-weight: 900; font-size: 18px; letter-spacing: -0.04em; }
+.marquee .star { color: var(--green); }
+
+/* Bars chart */
+.area-chart { position: relative; height: 96px; border-bottom: 1.5px solid var(--ink); }
+.area-chart svg { width: 100%; height: 100%; display: block; overflow: hidden; }
+.area-chart .rec { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--blue); }
+.area-chart .rec span { position: absolute; right: 0; top: -18px; font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; }
+.area-chart .end { position: absolute; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); transform: translateY(50%); box-shadow: 0 0 0 0 rgba(0, 148, 68, .5); animation: endPulse 2s infinite; }
+@keyframes endPulse { 70%, 100% { box-shadow: 0 0 0 10px rgba(0, 148, 68, 0); } }
+.dots-canvas { width: 100%; height: 96px; display: block; }
+
+.milestone {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--panel-dark); color: var(--on-dark);
+  border-radius: 8px; padding: 6px; font-weight: 700; font-size: 14px; text-transform: uppercase;
+  min-height: 46px;
+}
+.milestone .pill { padding: 7px 10px; border-radius: 5px; font-weight: 800; white-space: nowrap; }
+.milestone .p1 { background: var(--coral); color: #062a1b; }
+.milestone .p2 { background: var(--green-soft); color: #062a1b; }
+.milestone .ago { margin-left: auto; font-weight: 500; color: #c9c6d0; padding-right: 8px; white-space: nowrap; }
+.milestone .mid { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.milestone.flash { animation: flash .6s ease; }
+@keyframes flash { from { transform: scale(.97); opacity: .4; } to { transform: none; opacity: 1; } }
+
+/* Categories */
+.cats { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cat { display: grid; grid-template-columns: 22px 1fr 54px; align-items: center; gap: 8px; }
+.cat .i { color: var(--muted); font-size: 13px; }
+.cat .bar { height: 27px; border-radius: 7px; display: flex; align-items: center; padding: 0 12px; font-weight: 600; font-size: 17px; color: #fff; white-space: nowrap; transition: width .6s ease; min-width: max-content; }
+.cat .n { text-align: right; font-weight: 700; font-size: 18px; }
+
+/* Cities */
+.cities { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.city { display: grid; grid-template-columns: 22px 120px 1fr 54px; align-items: center; gap: 8px; font-size: 18px; font-weight: 500; }
+.city .i { color: var(--muted); font-size: 13px; }
+.city .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.city .dots { display: flex; gap: 4px; overflow: hidden; }
+.city .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); flex: none; transition: background .5s ease; }
+.city .dots i.d { background: var(--deep); }
+.city .dots i.l { background: var(--green); }
+.city .n { text-align: right; font-weight: 700; }
+
+/* Channels */
+.chan-wrap { display: grid; grid-template-columns: 84px 1fr; gap: 18px; align-items: center; }
+.waffle { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.waffle i { aspect-ratio: 1; border-radius: 1px; transition: background-color .8s ease; }
+.chans { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.chans li { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; font-size: 16px; font-weight: 500; }
+.chans .sw { width: 10px; height: 10px; border-radius: 2px; }
+.chans .n { font-weight: 700; }
+
+/* Globe */
+.globe-col { position: relative; aspect-ratio: 1 / 1; z-index: 1; align-self: center; }
+.globe-col::before {
+  content: ""; position: absolute; left: 14%; right: 14%; bottom: -3%; height: 9%;
+  background: radial-gradient(closest-side, var(--shadow), transparent);
+  filter: blur(4px);
+}
+.globe-canvas {
+  position: absolute;
+  width: 150%; height: 150%;
+  left: -25%; top: -25%;
+  cursor: grab;
+  touch-action: none;
+}
+.globe-canvas.dragging { cursor: grabbing; }
+.globe-canvas canvas { width: 100%; height: 100%; display: block; }
+.cta-row { position: absolute; left: 50%; bottom: -12%; transform: translateX(-50%); z-index: 3; display: grid; justify-items: center; gap: 10px; width: max-content; max-width: 100%; }
+.cta {
+  display: inline-flex; align-items: center; gap: 14px;
+  padding: 10px 26px 10px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 3px solid var(--blue);
+  box-shadow: 0 6px 0 var(--blue);
+  color: var(--blue);
+  font-weight: 900; font-stretch: 62%; font-size: 28px; text-transform: uppercase; letter-spacing: -0.01em;
+  cursor: pointer;
+  transform: rotate(-3deg);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.cta:hover { transform: rotate(-3deg) translateY(2px); box-shadow: 0 4px 0 var(--blue); }
+.cta:active { transform: rotate(-3deg) translateY(5px); box-shadow: 0 1px 0 var(--blue); }
+.cta .play { width: 42px; height: 42px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; }
+.note { font-size: 12px; color: var(--muted); text-align: center; }
+.track-card {
+  position: absolute; z-index: 4;
+  left: 50%; top: 4%; transform: translateX(-50%);
+  background: var(--panel-dark); color: var(--on-dark);
+  border-radius: 10px; padding: 12px 16px; min-width: 260px; max-width: 92%;
+  box-shadow: 0 10px 30px rgba(0,0,0,.25);
+}
+.track-card .h { font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--green); letter-spacing: .06em; }
+.track-card .what { font-size: 22px; font-stretch: 62%; font-weight: 900; text-transform: uppercase; margin-top: 2px; }
+.track-card .route { font-size: 13px; color: #c9c6d0; margin-top: 2px; }
+.track-card .amt { color: #ffc14d; font-weight: 800; }
+
+/* Mid desktop: tighter columns */
+@media (max-width: 1360px) {
+  .stage { grid-template-columns: minmax(320px, 380px) minmax(0, 1fr) minmax(320px, 380px); gap: 16px; }
+  .city { grid-template-columns: 22px 100px 1fr 48px; }
+}
+/* Tablet and phone: one column, globe between the two halves */
+@media (max-width: 1099px) {
+  .stage { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .globe-col { order: 1; width: min(100%, 620px); justify-self: center; margin-bottom: 70px; }
+  .globe-canvas { width: 124%; height: 124%; left: -12%; top: -12%; touch-action: pan-y; }
+  .col-left { order: 2; }
+  .col-right { order: 3; }
+  .cta { font-size: 22px; }
+  .cta-row { bottom: -18%; }
+}
+@media (max-width: 480px) {
+  .wordmark, .event { font-size: 30px; }
+  .live { font-size: 16px; }
+  .city { grid-template-columns: 18px 92px 1fr 40px; font-size: 16px; }
+  .cat .bar { font-size: 15px; }
+}
+/* Load sequence: the globe flies in first, then the panels rise in around it */
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.col-left, .col-right, .cta-row > *, .globe-col::before { animation: rise .7s cubic-bezier(.2,.8,.2,1) both; }
+.col-left { animation-delay: 1.1s; }
+.col-right { animation-delay: 1.25s; }
+.cta-row > * { animation-delay: 1.5s; }
+.globe-col::before { animation-delay: .6s; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee .track, .live i, .area-chart .end { animation: none; }
+  .od-strip { transition: none; }
+  .col-left, .col-right, .cta-row > *, .globe-col::before { animation: none; }
+}
+</style>
+
+<div class="page">
+<div class="inner">
+  <header class="top">
+    <div class="mark"><span class="wordmark">bumpa</span><span class="event">Cyber Monday</span></div>
+    <span class="live"><i></i>Live</span>
+    <span class="clock num" id="clock">--:--:-- WAT</span>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light or dark mode">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M13 2a11 11 0 0 0 0 22z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <main class="stage">
+    <section class="col col-left">
+      <div>
+        <div class="hero-num num" id="salesMin">₦0</div>
+        <div class="hero-cap">Sales per minute</div>
+      </div>
+
+      <div class="tiles">
+        <div class="ticket t-cream">
+          <div class="v num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h3.2l-1 14H4.8l-1-14zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><span id="tOrders">0</span></div>
+          <div class="k">Orders per minute</div>
+        </div>
+        <div class="ticket t-green">
+          <div class="v num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="5"/><path d="M2 23c0-6 4.5-10 10-10s10 4 10 10z"/></svg><span id="tShoppers">0</span></div>
+          <div class="k">Shoppers today</div>
+        </div>
+        <div class="ticket t-sky">
+          <div class="v num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 3h9.2L22 13.8 13.8 22 3 11.2V3zm5 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span id="tItems">0</span></div>
+          <div class="k">Items per minute</div>
+        </div>
+        <div class="ticket t-peach">
+          <div class="v num"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l3.1 7 7.6.7-5.8 5 1.8 7.4L12 17.7l-6.7 3.9 1.8-7.4-5.8-5 7.6-.7z"/></svg><span id="tBest">0</span></div>
+          <div class="k">Best sales day</div>
+        </div>
+      </div>
+
+      <div class="marquee" style="--dur: 26s" aria-hidden="true">
+        <div class="track" id="mqA"></div><div class="track" id="mqA2"></div>
+      </div>
+
+      <div>
+        <div class="label">Sales per minute <small>every 5 s</small></div>
+        <div class="area-chart">
+          <svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+            <defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color: var(--green); stop-opacity: .45"/><stop offset="1" style="stop-color: var(--green); stop-opacity: 0"/></linearGradient></defs>
+            <path id="areaFill" fill="url(#areaGrad)"/>
+            <path id="areaLine" fill="none" style="stroke: var(--green)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+          </svg>
+          <div class="rec" id="recLine"><span>Today's peak</span></div>
+          <i class="end" id="areaEnd"></i>
+        </div>
+      </div>
+
+      <div>
+        <div class="label">Orders per 10 s</div>
+        <canvas class="dots-canvas" id="dots10"></canvas>
+      </div>
+
+      <div>
+        <div class="label">Milestones</div>
+        <div class="milestone" id="milestone"></div>
+      </div>
+    </section>
+
+    <section class="globe-col" aria-label="Globe of live orders. Drag to spin.">
+      <div class="globe-canvas" id="globe"></div>
+      <div class="track-card" id="trackCard" hidden></div>
+      <div class="cta-row">
+        <button class="cta" id="trackBtn" type="button">
+          <span class="play"><svg width="18" height="20" viewBox="0 0 18 20" aria-hidden="true"><path d="M2 1.5v17L17 10z" fill="#fff"/></svg></span>
+          Track a live order
+        </button>
+        <div class="note">Simulated demo data, not Bumpa's real figures</div>
+      </div>
+    </section>
+
+    <section class="col col-right">
+      <div>
+        <div class="hero-num num" id="ordersMin">0</div>
+        <div class="hero-cap">Orders per minute</div>
+      </div>
+
+      <div>
+        <div class="label">Top categories <small>orders / min</small></div>
+        <ul class="cats" id="cats"></ul>
+      </div>
+
+      <div class="marquee" style="--dur: 34s" aria-hidden="true">
+        <div class="track" id="mqB"></div><div class="track" id="mqB2"></div>
+      </div>
+
+      <div>
+        <div class="label">Top cities <small>orders / min</small></div>
+        <ul class="cities" id="cities"></ul>
+      </div>
+
+      <div>
+        <div class="label">How orders come in <small>per minute</small></div>
+        <div class="chan-wrap">
+          <div class="waffle" id="waffle" aria-hidden="true"></div>
+          <ul class="chans" id="chans"></ul>
+        </div>
+      </div>
+
+      <div class="marquee" style="--dur: 22s" aria-hidden="true">
+        <div class="track" id="mqC"></div><div class="track" id="mqC2"></div>
+      </div>
+    </section>
+  </main>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+  // ---------- Theme ----------
+  const root = document.documentElement;
+  const isDark = () => root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  try { const saved = localStorage.getItem("bumpa-live-theme"); if (saved) root.dataset.theme = saved; } catch (_) {}
+  document.getElementById("themeBtn").addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try { localStorage.setItem("bumpa-live-theme", root.dataset.theme); } catch (_) {}
+  });
+
+  // ---------- Data model ----------
+  const LAND = [[-596,-800,-3,-5,-3,-5,-21,1,-22,0,-12,3,0,1,-6,2,23,0,21,-1,8,4,5,4,10,-4],[-1592,-795,-19,-1,-13,3,-6,4,-1,0,-6,3,6,4,19,-2,10,-3,7,-3,3,-5],[-452,-780,13,-5,4,-6,1,-4,1,-5,-16,-3,-16,-3,-19,-2,-21,-2,-24,0,-13,4,2,4,21,3,9,3,6,4,5,4,6,3,6,5,5,0,15,2,15,-2],[-1212,-735,13,-2,12,2,-6,-3,-9,-3,-14,1,-10,3,2,4,12,-2],[-1256,-735,16,-4,-6,1,-13,1,-14,2,7,3,10,-3],[-990,-719,11,-2,11,1,6,-5,-8,1,-12,-1,-12,1,-14,-1,-10,2,-5,4,6,2,13,-2,14,0],[-685,-710,2,-4,-2,-4,-3,-4,-12,-1,-11,-2,-13,0,5,4,-12,-1,-11,-2,-8,3,0,4,11,4,7,1,11,0,3,5,1,4,0,8,5,5,9,1,6,-4,2,-3,4,-5,4,-4,2,-5],[-1800,-847,1,0,8,6,18,-4,2,1,2,1,4,1,3,1,1,0,2,0,1,0,14,-4,13,4,2,0,29,2,10,-2,5,-1,15,-4,28,-2,23,-3,38,-3,29,3,43,-2,24,-3,26,3,28,3,2,4,-39,1,-33,2,-8,4,-27,2,2,5,4,4,3,3,-2,5,-16,2,-8,4,-15,3,24,-1,23,2,15,-3,17,3,17,3,8,4,-4,4,-13,2,-14,3,-21,1,-18,1,-19,1,-7,4,-13,3,-8,4,-3,11,5,-1,9,-3,17,1,16,1,8,-4,16,1,13,2,13,3,11,3,15,1,0,4,-4,4,3,3,13,2,6,-3,15,2,12,2,14,0,13,1,14,3,11,2,12,2,8,-1,7,0,14,1,14,-2,13,0,14,2,13,-1,15,-1,14,0,14,0,15,0,14,0,10,3,12,2,13,-2,12,1,11,4,6,-3,4,-4,6,-3,10,3,12,-4,14,-1,11,-3,15,1,12,2,15,-1,14,-1,14,-2,5,4,-7,4,-5,3,-12,1,-6,4,-2,3,-4,8,8,-2,13,0,13,0,12,-1,10,-3,4,-4,14,0,13,1,13,2,13,1,10,-2,13,1,9,7,8,-4,11,-2,13,1,8,-4,13,0,12,-1,12,-3,8,4,4,4,10,-4,14,1,10,-2,7,-4,13,1,10,2,11,3,12,1,14,2,13,1,9,2,6,3,3,5,-2,4,-3,4,-3,3,-3,4,-3,4,0,4,1,4,4,3,4,5,2,3,-2,5,-1,4,4,4,6,3,6,4,7,3,8,3,4,4,6,3,6,3,10,0,6,3,7,2,8,1,7,3,6,3,8,1,6,-2,-4,-4,-10,-3,-4,-2,-8,2,-8,-1,-7,-2,-7,-3,-5,-3,-1,-4,0,-4,5,-3,-7,-2,-9,-1,-6,-3,-6,-3,-6,-5,-2,-4,4,-4,5,-3,8,-2,8,-3,4,-4,2,-4,3,-4,5,-3,3,-4,1,-9,3,-4,1,-4,3,-4,-1,-5,-6,-4,-6,-3,-13,-2,-4,-3,-7,-4,-15,-3,-13,-2,-12,-2,-14,-2,-8,-4,-16,-1,-18,1,-16,-1,-16,0,3,-4,15,-2,11,-3,6,-3,-11,-3,-17,1,-14,-3,-1,-4,0,-4,12,-3,2,-4,12,-4,22,-1,18,-3,14,-3,18,-3,25,-2,24,-2,17,-3,19,-4,10,-4,5,-4,12,3,16,3,18,3,21,3,17,3,25,0,25,-1,20,-3,6,4,14,3,26,1,19,2,19,2,21,1,22,2,15,3,-7,3,-4,4,0,3,-19,0,-21,-2,-19,0,-3,4,1,8,5,2,14,2,17,2,12,3,12,3,9,4,14,2,13,1,7,1,16,1,14,1,13,2,12,2,11,3,14,3,9,3,9,3,3,4,-11,2,4,4,7,4,10,1,11,3,10,3,8,4,5,5,7,2,12,0,5,-4,12,0,0,4,5,4,11,-1,3,-4,12,-1,13,2,12,1,11,0,5,-4,11,3,10,2,11,1,11,1,11,3,11,1,8,3,6,3,8,-2,10,1,8,-5,5,-3,12,2,4,4,10,2,13,0,4,-4,8,4,11,1,12,0,11,0,11,-1,11,-1,4,-3,7,-3,11,2,11,0,12,0,11,0,10,2,11,1,8,3,10,1,10,1,8,3,5,6,6,3,10,-2,4,-3,9,-2,10,0,7,-3,7,-3,11,3,3,4,9,2,11,3,9,1,12,2,8,2,8,3,8,2,9,-1,9,3,7,3,9,0,9,2,1,4,9,3,8,1,10,2,9,1,9,-1,10,-1,8,-2,1,-5,8,-3,6,-3,12,-1,7,-3,8,-3,10,0,8,2,9,4,9,-2,10,-1,9,-2,10,0,10,0,8,-11,0,-2,-1,-5,-10,-2,-8,-4,1,-4,12,0,-2,-4,-5,-3,-5,-5,8,-3,12,-1,11,2,6,4,3,4,6,3,6,3,2,3,6,5,6,1,11,1,10,1,10,1,5,4,3,4,7,4,10,2,8,2,6,4,6,1,7,2,10,-1,9,1,10,1,11,0,7,2,5,7,4,-3,4,-5,9,-1,9,-1,10,1,10,-1,9,0,7,1,8,-1,8,-2,9,2,11,0,9,1,10,-1,7,3,5,3,7,3,12,7,7,-1,7,-3,7,-3,13,-6,10,-1,9,0,11,2,10,1,9,3,6,3,12,0,7,2,8,-2,5,-3,7,-3,11,0,7,-2,12,-3,12,-1,11,1,8,3,6,3,9,1,9,-1,11,-1,9,1,9,0,9,-1,9,-1,9,2,11,2,10,0,11,0,10,1,9,1,2,5,1,4,6,-3,2,-4,3,-4,4,-4,9,-2,11,1,13,0,9,1,13,0,10,0,13,0,11,-1,7,-3,-2,-4,6,-3,11,-2,11,-3,13,-2,14,-1,10,-2,11,0,7,3,9,-2,7,-3,9,-3,12,-1,12,-1,5,-4,11,-2,8,-4,11,-1,11,0,11,-1,12,0,12,0,11,-2,11,-2,10,-2,7,-3,-1,-4,-5,-3,-5,-5,-3,-3,-5,-5,-13,-1,-6,-4,-13,-2,-5,-4,-6,-3,-8,-4,-4,-4,-2,-3,-1,-5,0,-4,6,-4,2,-3,4,-4,19,-1,4,-5,-18,-1,-15,-2,-19,-1,-9,-5,-2,-5,-4,-4,-5,-3,13,-4,5,-4,9,-4,12,-3,14,-3,15,-3,23,-3,5,-5,29,-2,2,-1,7,-3,28,2,23,-3,-3583,-2],[-678,-538,13,-7,14,-2,-4,-5,-10,0,-5,3,-3,-4,-8,-3,-11,1,-8,3,-10,1,-13,6,-10,5,-14,12,9,-2,14,-7,13,-4,5,5,3,7,10,4,7,-1,3,-5,5,-7],[-585,-511,8,-4,-3,-4,-14,-3,-4,4,-9,-5,-5,5,12,5,8,-2,7,4],[703,-497,-16,-1,0,6,2,4,0,2,7,-3,9,-2,1,-2,-3,-4],[1454,-408,10,-3,5,1,8,2,6,-1,1,-12,-4,-3,-1,-8,-3,3,-7,-7,-2,0,-7,1,-6,8,-1,7,-6,8,0,5,7,-1],[1730,-409,2,-4,8,4,2,-4,0,-5,-3,-4,-7,-8,-5,-4,4,-5,-8,0,-8,-3,-3,-7,-6,-10,-8,-5,-5,-2,-9,0,-6,3,-11,1,-2,3,5,8,13,10,6,2,8,3,8,6,6,5,5,7,4,3,1,5,7,5,2,-4],[1746,-362,7,-10,1,7,4,-3,2,-8,8,-3,6,-1,6,4,5,-1,-2,-9,-3,-6,-8,1,-3,-3,1,-5,-1,-2,-4,-5,-5,-7,-8,-4,-1,3,-4,1,5,8,-3,6,-11,4,1,4,7,3,1,8,0,6,-4,7,0,2,-5,4,-7,9,-5,7,4,0,6,-5,7,-3,3,-9],[1671,-222,-4,-2,-5,3,-7,4,-7,6,-6,7,-2,3,5,0,5,-4,5,-3,3,-3,8,-6,5,-5],[1784,-173,3,-3,-1,-6,-7,-1,-5,1,-1,5,4,3,4,-1,3,2],[-1800,-166,3594,-2,-7,-2,-1,4,5,2,3,0,-3594,3,2,1,-1,-5,-1,-1],[1678,-165,-3,-1,-3,4,0,3,6,-6],[1671,-149,2,-8,-3,1,-2,-1,-1,3,-1,8,5,-3],[501,-136,1,-12,3,-4,-1,-5,-2,-3,-3,6,-2,-3,2,-8,-1,-4,-3,-2,-1,-9,-4,-11,-5,-14,-6,-19,-4,-14,-4,-11,-8,-3,-9,-4,-6,3,-8,3,-2,5,-1,9,-4,8,0,7,1,8,5,1,0,4,5,7,1,7,-3,4,-2,7,0,9,3,5,1,7,5,0,6,2,4,2,4,0,6,6,8,6,3,5,-1,4,4,-1,5,7,1,6,3,5,3,-5,3,-4,3,-7],[1436,-138,3,-7,7,3,3,-4,5,-4,-1,-4,2,-9,1,-5,3,-1,3,-9,-1,-5,3,-7,11,-5,7,-5,6,-4,-1,-2,6,-7,4,-10,4,2,4,-5,2,2,2,-11,7,-6,5,-4,8,-8,2,-8,1,-5,-1,-7,5,-8,-1,-9,-2,-5,-2,-9,0,-5,-2,-7,-5,-10,-7,-4,-4,-8,-3,-5,-3,-9,-4,-5,-2,-7,-2,-7,1,-3,-6,-4,-11,0,-9,-4,-5,-4,-6,-4,-8,4,-6,2,1,5,-5,-2,-9,-7,-9,3,-5,1,-6,1,-10,3,-6,6,-2,8,-2,5,-5,4,-10,1,3,5,-2,7,-5,-7,-9,-2,6,6,1,6,4,5,-1,7,-8,-9,-6,-3,-4,-8,-8,4,0,6,-6,7,-5,4,2,2,-13,6,-7,0,-10,5,-18,-1,-13,-3,-11,-4,-10,1,-10,-5,-9,-3,-2,-5,-3,-4,-9,0,-6,-1,-9,2,-7,-1,-7,-1,-6,-5,-3,0,-5,-2,-5,-4,-7,1,-7,0,-10,6,-6,2,0,6,5,1,2,2,0,4,1,7,-1,6,-5,10,-2,6,0,5,-4,7,0,3,-4,4,-2,8,-5,8,-2,4,5,-4,-4,9,5,-3,3,-4,0,5,-5,8,-1,3,-2,3,1,6,2,2,1,5,-1,6,4,7,1,-7,4,7,9,3,4,4,8,4,5,1,2,-1,8,3,6,1,2,3,3,0,5,0,11,3,5,5,3,5,5,5,1,4,0,5,7,9,4,-9,5,2,-4,5,3,5,5,-2,1,7,5,5,3,4,5,2,0,3,4,-1,0,2,5,1,5,2,7,-5,6,-6,6,0,6,-1,-2,6,5,8,4,2,-1,3,4,6,6,3,5,-1,9,2,0,5,-8,3,6,2,6,-3,6,-4,8,-2,3,1,6,-3,6,2,4,0,2,1,5,-5,-3,-5,-4,-4,-3,0,1,-4,-3,-5,-4,-5,1,-3,8,-6,8,-3,5,-3,7,-6,3,0,5,-3,2,-3,9,-3,7,3,2,6,2,4,1,6,3,8,-1,4,0,3,-1,6,2,8,1,2,-1,3,2,5,2,6,0,3,4,3,3,-5,1,-6,2,-1,1,-4,3,-5,1,-6,0,-4],[1621,-105,3,-3,-7,0,-4,6,6,-2,2,-1],[1207,-102,-4,-1,-13,7,9,2,5,-3,4,-3,-1,-2],[1609,-99,-4,0,-6,1,-3,2,1,4,7,-2,3,-2,2,-3],[1617,-96,-2,-2,-7,9,-2,6,3,0,4,-8,4,-5],[1244,-101,-8,-3,-1,2,1,3,4,6,10,4,1,2,8,3,7,0,4,1,3,-1,-3,-3,-11,-4,-8,-3,-7,-7],[1179,-81,4,-3,6,1,2,-4,-11,-2,-7,-1,-6,0,4,5,5,1,3,3],[1229,-81,-1,-6,-15,-2,-14,1,0,4,8,2,6,-3,7,0,9,4],[1599,-83,0,-2,-8,4,-5,3,-4,4,2,1,4,-3,8,-4,3,-3],[1575,-73,-2,-1,-4,2,-4,4,0,2,6,-4,4,-3],[1086,-68,19,-1,3,4,18,-4,4,-7,15,-2,12,-6,-11,-4,-11,5,-9,-1,-11,1,-9,2,-12,4,-7,1,-4,-2,-18,4,-2,5,-9,0,7,10,12,-1,8,-3,4,-1,1,-4],[1347,-62,-5,-7,-1,8,2,3,2,4,2,-3,0,-5],[1559,-68,-3,-1,-4,4,-5,6,-2,8,2,1,1,-3,3,-3,4,-6,5,-3,-1,-3],[1520,-55,-5,-1,-2,-2,-5,-3,-6,-2,-5,0,-8,3,-6,3,1,3,9,-2,5,1,2,5,1,0,1,-5,6,0,3,4,5,3,-1,6,6,1,2,-2,0,-6,-3,-6],[1272,-35,-3,-3,-7,2,-2,4,10,1,2,-4],[1305,-31,3,-8,-8,5,-8,0,-6,0,-7,0,2,6,13,0,11,-3],[1531,-45,-3,-3,-2,6,-2,4,-4,3,-6,5,-7,3,2,2,6,-3,3,-2,4,-2,4,-5,4,-3,1,-5],[1341,-12,3,-16,11,-6,8,11,11,6,9,0,9,-4,7,-3,11,-2,17,-7,19,-6,7,-5,5,-5,2,-6,16,-6,3,-5,-9,-1,2,-7,9,-6,6,-11,6,0,0,-4,7,-2,-3,-2,11,-4,-1,-3,-7,-1,-2,3,-9,1,-10,2,-8,6,-5,6,-6,8,-13,5,-8,-3,-6,-3,1,-8,-8,-3,-5,1,-11,1,-9,8,-10,2,-2,-3,-13,0,4,8,7,3,-3,11,-5,8,-19,9,-8,0,-15,10,-3,-5,-4,-1,-2,4,0,4,-8,5,11,3,7,0,-1,3,-15,0,-4,6,-9,2,-4,5,14,2,5,3,16,-4,1,-4],[1252,14,-8,-10,-7,-2,-10,2,-16,0,-9,-2,-2,-7,9,-9,6,4,18,4,0,-5,-5,2,-4,-6,-9,-4,10,-13,-2,-3,9,-12,0,-6,-6,-3,-4,3,5,8,-10,-4,-2,3,1,4,-7,6,1,10,-7,-3,1,-12,0,-14,-6,-2,-4,3,3,9,-2,10,-4,0,-3,7,4,7,1,7,5,16,2,4,9,7,8,-3,12,-1,12,0,10,7,1,-2],[1287,11,-1,-8,-5,1,-1,-7,4,-5,-3,-1,-4,6,-3,13,2,8,3,4,1,-6,6,-1,1,-4],[1058,-59,-11,0,-8,9,-13,8,-4,6,-8,8,-5,7,-8,14,-8,9,-3,8,-4,8,-9,7,-5,8,-8,6,-10,11,-1,5,6,-1,16,-2,9,-9,7,-7,6,-4,9,-11,11,0,8,-7,6,-8,7,-5,-4,-8,6,-4,4,0,1,-7,4,-5,7,-1,5,-7,-2,-12,-1,-16],[1179,18,11,-9,-12,-1,-3,-7,0,-9,-9,-7,-1,-10,-4,-15,-1,3,-11,-4,-4,6,-7,1,-5,3,-12,-4,-4,5,-7,0,-8,1,-1,13,-5,3,-5,8,-1,9,1,9,6,7,7,-3,8,2,2,8,4,2,12,2,7,8,5,6,4,4,9,5,7,7,5,8,4,0,5,-5,1,-4,6,-3,9,-3,-1,-4,-7,0,2,-5,-7,-4,-6,-9,7,-9,-1,-5],[1264,84,1,-6,0,-6,-3,-9,-4,10,-4,-5,3,-8,-3,-4,-12,6,-3,7,3,5,-6,4,-3,-4,-5,1,-7,-6,-2,3,4,8,6,3,6,4,3,-5,8,3,2,5,7,0,-1,8,8,-5,1,-5,1,-4],[812,62,-9,-2,-4,8,-2,14,4,16,7,-5,5,-7,5,-11,-2,-10,-4,-3],[-609,101,-9,-1,-2,1,3,3,0,4,6,1,2,0,0,-8],[1240,103,-4,-4,-3,-6,-3,-3,-6,7,2,3,2,3,1,6,6,0,-2,-6,8,9,-1,-9],[1185,93,-13,-9,5,7,7,6,6,7,5,10,2,-8,-7,-6,-5,-7],[1219,119,6,-3,6,0,0,-4,-5,-5,-6,-3,0,5,0,5,-1,5],[1255,122,3,-12,-8,3,0,-3,3,-6,-5,-3,0,7,-3,1,-2,6,6,-1,0,4,-6,8,9,-1,3,-3],[1215,131,-2,-9,-5,5,-5,8,9,-1,3,-3],[1213,185,6,-3,3,3,1,-3,-1,-4,3,-7,-2,-8,-6,-4,-2,-8,2,-8,6,-1,4,1,13,-5,-1,-6,3,-2,-1,-5,-8,5,-4,6,-2,-4,-7,6,-9,-2,-5,3,1,4,3,2,-3,3,-1,-4,-5,6,-2,4,0,10,4,-4,1,16,3,9,6,0],[-656,182,-2,-2,-8,0,-6,-1,0,5,1,1,8,0,5,-1,2,-2],[-769,179,-3,-2,-6,2,-5,3,1,3,4,0,2,0,7,-1,5,-2,2,-3,-7,0],[-726,199,9,-2,1,2,8,0,6,-3,2,0,2,-3,6,0,-1,-3,5,0,5,-4,-4,-4,-5,2,-4,0,-4,0,-1,-2,-4,0,-2,2,-3,-1,-4,-7,-3,2,0,2,-7,2,-4,-1,-7,1,-4,-2,-6,3,1,4,10,-2,7,-1,4,3,-5,4,0,4,-6,1,2,3,6,0],[1103,187,-8,-5,-8,3,-1,9,5,4,11,3,6,0,2,-4,-4,-4,-3,-6],[-1555,191,-2,-2,-2,2,0,2,-2,4,1,1,1,2,0,2,0,1,1,-1,4,-1,2,-1,1,-1,3,-4,-4,-3,-3,-1],[-1561,206,-3,0,-2,2,-1,1,1,1,3,-1,3,-1,-1,-2],[-1568,212,0,-1,-5,0,0,1,5,0],[-1577,213,-1,0,-3,0,-2,2,0,1,3,1,1,0,2,-4],[-1593,220,-2,-1,-3,2,1,0,1,1,2,0,1,-2],[-797,228,4,-4,10,1,3,-2,9,-6,6,-5,3,0,6,-2,-1,-3,8,0,7,-4,-1,-2,-7,-2,-6,0,-7,1,-15,-1,7,5,-4,3,-6,0,-4,3,-2,6,-6,0,-9,2,-3,2,-13,2,-4,2,4,2,-10,1,-7,-5,-4,0,-2,-3,-4,-1,-5,1,6,3,2,4,4,2,5,2,8,1,2,1,9,-1,8,0,9,-3],[-775,238,-3,-1,-2,6,-4,3,2,6,3,0,4,-9,0,-5],[1212,228,-5,-8,-5,8,-1,8,6,9,8,8,5,-3,-2,-6,-6,-16],[-778,266,-11,-2,-1,4,5,1,7,-1,0,-2],[-770,266,-2,-7,-2,1,1,5,-5,4,0,1,8,-4],[1346,341,2,-3,-6,-6,-4,3,-5,-2,-3,-6,-6,3,0,5,5,6,6,-2,4,5,7,-3],[346,357,-7,-5,1,-1,0,-1,-10,-4,-5,1,-2,4,4,0,1,0,1,3,8,0,9,3],[237,357,5,-3,8,0,8,0,-1,-2,6,1,-1,-3,-15,-1,0,2,-12,2,2,4],[155,382,-3,-8,1,-3,-2,-5,-8,4,-5,1,-14,5,2,5,11,-1,11,1,7,1],[92,412,6,-7,-1,-13,-5,0,-4,-3,-4,3,0,12,-2,6,5,-1,5,3],[1410,371,-4,-8,2,-5,-5,-7,-13,-4,-18,-1,-14,-11,-7,3,0,8,-18,-2,-11,-5,-12,0,10,-8,-7,-16,-6,-5,-5,4,2,9,-6,3,-4,7,10,3,5,6,10,6,7,6,20,3,11,-2,10,18,7,-5,15,10,5,4,7,12,-2,12,4,6,11,2,5,-14,0,-8,-9,-10,0,-11],[96,422,-4,-8,-4,2,-3,7,2,3,7,4,2,-8],[1439,442,7,-2,7,4,2,-11,-14,-3,-9,-10,-16,7,-5,-11,-11,0,-2,10,5,7,11,1,3,14,3,8,11,-11,8,-3],[-637,465,8,-1,9,0,-5,-4,-4,0,-12,4,-3,3,4,3,3,-5],[-618,491,-5,0,-13,3,-9,5,3,1,13,-3,11,-4,0,-2],[-1235,485,-5,-1,-17,4,-3,4,-8,3,-2,3,-11,2,-3,5,0,3,11,-2,6,-2,9,-1,4,-4,5,-4,10,-4,4,-6],[-561,507,-7,-9,7,3,6,-2,-3,-3,9,-3,4,3,10,-4,-3,-7,7,2,1,-5,4,-7,-5,-8,-4,-1,-7,2,2,8,-2,2,-12,-9,-6,0,7,5,-10,2,-10,0,-20,0,-1,3,6,4,-4,2,8,6,10,16,7,6,8,3,5,0,-2,-3,-5,-6],[-1327,540,10,1,-4,-11,9,-8,-4,0,-6,4,-4,5,-5,3,-1,5,0,3,5,-2],[1436,507,11,-17,-15,3,-6,-14,9,-11,0,-7,-8,6,-6,-7,-2,8,1,10,-1,11,2,7,1,14,-6,9,1,14,9,5,-4,4,5,2,2,-7,4,-10,-1,-9,4,-11],[-68,523,-18,-6,-14,1,8,11,-5,10,14,8,7,4,9,1,10,-6,-5,-7,2,-7,-8,-9],[127,556,-6,-8,-11,6,-1,4,15,3,3,-5],[-1530,571,-10,-4,-5,3,-2,5,9,3,6,2,6,-1,5,-3,-9,-5],[-30,586,-11,-10,10,1,11,0,-2,-8,-9,-9,10,-1,10,-13,7,-1,6,-12,3,-4,12,-2,-1,-6,-6,-3,4,-5,-9,-5,-13,0,-17,-3,-5,2,-6,-5,-9,1,-7,-3,-6,2,15,10,9,2,-16,2,-3,4,11,3,-6,5,2,7,15,-1,2,6,-7,6,-12,2,-3,3,4,4,-3,3,-6,-5,0,10,-6,5,4,10,8,8,8,0,12,0],[-1656,599,-6,-1,-6,1,-7,3,10,2,8,-1,1,-4],[-793,622,-4,-6,-4,1,-3,3,1,1,4,3,4,0,2,-2],[-819,627,-12,-5,-7,0,-2,3,8,4,13,0,0,-2],[-1717,638,6,-2,6,1,8,-3,10,-1,-1,-1,-7,-2,-8,2,-4,2,-9,-1,-2,1,1,4],[-852,657,2,-5,5,2,6,-3,11,-3,12,-3,0,-5,8,1,7,-4,-9,-3,-15,3,-6,4,-10,-5,-14,-5,-4,5,-13,-1,8,5,2,8,3,9,7,0],[-145,665,-2,-7,11,-7,-13,-7,-29,-7,-9,-2,-13,1,-28,4,10,4,-22,5,18,2,0,3,-21,2,6,7,16,1,15,-7,15,6,13,-3,16,5,17,0],[-759,671,-11,0,-2,5,4,5,9,2,8,-3,0,-4,-1,-2,-7,-3],[-1800,690,25,-8,26,-10,-1,-6,7,-3,-3,8,27,-2,20,-9,-10,-5,-16,-1,-1,-9,-4,-2,-9,0,-8,3,-13,3,-2,5,-10,1,-12,-1,-5,3,2,4,-12,-2,5,-5,-6,-4,3600,0,-13,-5,-13,1,9,-5,6,-8,5,-3,1,-4,-3,-3,-18,2,-28,-7,-9,-1,-16,-8,-14,-6,-4,-4,-14,7,-26,-8,-5,4,-9,-5,-14,2,-3,-7,-12,-10,1,-4,11,-2,-1,-14,-10,-1,-4,-8,4,-4,-17,-6,-4,-11,-15,-2,-3,-11,-14,-9,-4,7,-4,15,-6,22,5,14,9,6,0,4,16,3,17,12,18,10,18,8,8,15,-12,-1,-6,-9,-26,-11,-8,13,-26,-4,-25,-16,8,-7,-22,-2,-15,-1,0,7,-15,2,-13,-5,-30,1,-33,-3,-32,-19,-39,-24,16,-1,5,-6,10,-2,6,5,11,-1,14,-11,1,-9,-8,-10,-1,-12,-4,-16,-15,-14,-4,-7,-13,-12,-14,-11,-6,-6,-14,-6,-6,0,-6,5,-14,-7,-1,-4,-4,1,-4,-4,-3,-3,0,-7,-5,-2,-2,-2,-4,-3,-6,-2,-5,-2,0,-5,-1,-1,4,-1,6,-5,8,-12,3,-6,0,-12,-4,-5,-9,-2,-8,-4,-9,-1,-1,5,2,8,-5,10,8,2,-7,8,-5,2,-1,-1,-3,-1,-1,2,-2,0,-3,2,3,4,2,2,-1,1,3,6,-1,2,-6,1,-4,2,-14,-3,-8,-4,-10,-3,5,5,-2,4,8,6,-6,5,-8,-3,-12,-7,-6,-6,-10,-1,-5,-5,6,-6,8,-2,0,-5,8,-2,11,7,9,-4,7,0,1,-6,-14,-2,-5,-6,-9,-5,-5,-7,10,-5,4,-10,6,-9,7,-8,0,-8,-6,-2,2,-6,6,-3,-2,-8,-2,-8,-6,-1,-7,-10,-8,-14,-9,-12,-14,-9,-14,-8,-11,-1,-6,-5,-4,3,-6,-4,-14,-5,-10,-2,-4,-11,-5,0,-3,7,3,4,-14,3,-5,-1,-13,-9,-8,-9,-2,-7,7,-11,10,-13,9,-6,6,-8,4,-19,-1,-17,-8,-7,-12,-6,-8,-9,-12,-9,-4,6,3,7,-8,6,-8,1,-4,6,-5,10,-9,4,-9,0,2,8,-9,0,-1,-11,-5,-15,-3,-8,0,-8,7,0,4,-9,2,-9,5,-5,6,-2,5,-5,3,-1,6,-6,4,-6,0,-7,-1,-5,1,-3,1,-6,4,-3,3,-9,0,-3,-7,-1,-9,8,-12,8,-1,5,-6,6,-1,9,-4,5,1,7,-2,5,-4,3,-2,5,-5,6,-5,5,-2,-6,-2,5,2,7,3,9,-1,8,3,7,-4,6,1,11,-4,5,-3,12,-2,13,-4,8,-7,-5,-11,-7,-6,1,-6,2,3,13,-2,9,-8,12,2,3,-6,2,-7,8,-3,5,-1,5,-2,5,-4,6,-9,0,1,-4,-3,-6,-5,2,-1,-1,-3,1,-4,1,-1,-4,-7,0,-12,-2,0,-8,-5,-5,-14,-7,-12,-12,-7,-6,-10,-7,0,-4,-5,-3,-9,-3,-5,-1,-3,-8,2,-13,1,-8,-4,-9,0,-17,-6,-1,-4,-8,3,-3,-9,-3,-4,-6,-4,-3,-9,9,-5,14,-4,10,-3,5,-5,9,-3,13,-2,6,-9,14,-4,19,-3,13,0,12,-2,10,-14,-6,-7,1,-13,12,4,4,-3,3,-11,9,-8,2,-3,8,-7,7,-19,-2,-16,0,-14,-1,-19,3,-11,2,-11,1,-4,13,-5,1,-8,-1,-10,-5,-12,3,-10,8,-10,3,-6,9,-8,13,-5,-1,-7,3,-3,-4,-6,1,2,-5,-1,-2,3,-7,4,-9,5,-2,2,-4,7,-4,0,-4,-1,-4,1,-3,3,-3,2,-3,1,-2,-1,7,3,5,3,1,3,-3,0,-6,-2,-6,2,-4,2,1,0,-3,8,2,8,0,6,-1,7,7,7,6,7,7,3,3,1,-1,-1,-4,-1,-2,1,-8,4,-7,6,-3,7,-2,6,-1,5,-6,2,-3,4,-2,0,-2,-4,-6,-1,-3,-4,-3,-4,-7,-5,1,-2,-3,-1,-5,1,-6,-1,-2,-5,0,-6,-3,-1,-5,-2,-2,-6,0,-4,-3,0,-4,-5,-3,-6,1,-6,-3,-5,0,-7,-3,-2,-5,0,-3,-10,-4,-16,-5,-9,-7,-5,-1,-3,1,-5,-4,-7,-2,-8,-1,-3,0,-2,-3,-3,0,-1,-3,-5,0,-3,-1,-7,0,-3,6,1,6,-2,3,-2,7,-3,4,2,1,-1,4,1,2,0,4,-1,5,-4,3,0,4,-5,3,-6,9,-3,8,-7,7,-4,1,-7,10,-1,7,1,6,-6,11,-5,4,-5,2,-3,6,0,2,-3,5,-3,2,-3,8,-7,8,-5,7,-5,0,2,5,0,4,2,4,-1,1,-3,-4,-2,-8,-2,-5,-3,-2,-3,4,-5,4,-7,15,-1,-1,4,-11,6,-10,8,-16,4,-5,3,-6,9,-11,-2,-1,0,-7,12,-9,2,-2,3,-10,-2,-2,1,-10,4,-12,4,-2,5,-4,6,-12,3,-9,5,-5,14,-9,5,-6,6,-6,3,-3,5,-3,2,-3,0,-4,-6,-3,4,-2,4,-2,2,-4,4,-5,5,0,10,3,10,1,9,3,5,1,4,2,5,0,4,0,4,2,6,1,4,3,4,0,0,-3,-1,-5,0,-6,-2,-3,-2,-11,-5,-11,-6,-13,-9,-15,-9,-11,-11,-13,-10,-9,-15,-9,-10,-8,-11,-12,-2,-5,-2,-3,-7,-4,-3,-4,-3,-1,-2,-7,-3,-4,-2,-6,-4,-4,-5,-12,1,-6,6,-3,1,-3,-3,-6,1,-3,-1,-5,3,-6,5,-10,3,-2,2,-5,-1,-10,2,-8,0,-16,2,-5,-3,-7,-4,-7,-6,-6,-10,-4,-11,-5,-11,-11,-4,-1,-7,-8,-4,-2,-1,-7,5,-8,2,-5,0,-3,2,0,-1,-10,-1,-4,2,-2,-1,-4,-5,-4,-8,-3,-12,-6,-4,-3,1,-4,2,-1,-1,-5,-2,-8,-1,-8,-3,-5,-7,-5,-2,-1,-4,-5,-3,-5,-5,-7,-12,-11,-7,-6,-7,-4,-11,-4,-5,-1,-1,-2,-6,1,-5,-2,-11,2,-6,-1,-4,0,-11,-4,-8,-1,-6,-4,-5,0,-4,3,-3,1,-5,4,0,-1,-2,2,1,6,-4,7,3,2,0,7,-6,10,-5,8,-8,13,-7,8,-4,7,-2,10,-3,7,-3,15,0,12,-1,6,-4,4,-5,8,-6,12,-2,7,-8,9,-1,8,-1,6,2,9,3,9,1,5,3,9,2,4,6,6,3,5,1,7,0,6,-3,3,-3,6,-2,6,0,2,3,4,-3,10,-2,7,-5,6,1,2,-1,3,-3,8,-8,10,-10,10,-7,9,-6,10,0,3,2,3,3,8,2,7,-2,2,3,11,2,8,-4,6,-5,2,-2,5,-2,1,0,3,-10,-4,-4,1,-4,-3,-8,1,-5,6,-4,7,-7,7,-7,0,-9,0,-8,-2,-8,-2,-16,-6,-6,-3,-9,-3,-9,3,-4,0,-7,2,-6,0,-12,-2,-7,-3,-10,-4,-2,1,-3,0,-10,4,-9,8,-9,5,-6,7,-3,1,-7,4,-5,5,-2,4,-1,7,-5,6,-4,4,-2,1,-3,2,-1,5,-1,2,-3,1,-6,5,-4,0,-2,3,0,2,-3,2,-1,2,-1,8,1,4,-4,8,-5,3,4,2,5,7,2,5,-1,6,3,5,2,9,-2,10,-1,5,1,5,-2,5,-6,4,1,4,0,5,4,3,3,5,0,3,3,7,6,7,3,1,3,6,0,5,4,7,6,3,7,10,5,4,9,1,8,7,5,3,8,8,-2,13,4,8,1,6,6,6,10,5,8,4,7,10,3,7,7,0,6,-5,10,1,10,-2,4,0,10,5,11,2,6,4,10,3,17,2,16,1,5,-2,10,4,10,0,4,-2,7,0,11,5,7,-2,0,-5,8,4,1,-2,-5,-5,0,-5,3,-2,-1,-9,-6,-5,1,-5,6,0,2,-5,4,-2,12,-3,4,1,8,-2,13,-4,5,-9,9,-2,14,-4,11,-5,5,2,5,5,-3,8,3,4,8,5,6,1,14,-2,3,-4,4,0,3,-2,10,-1,3,-3,13,0,10,-3,9,-3,5,-1,8,3,4,3,9,1,7,-2,3,-5,2,4,8,-3,8,0,5,2,3,3,-1,1,3,5,2,7,1,3,4,8,5,7,-1,8,2,4,-3,5,4,4,-6,-1,-9,2,-7,-6,-15,-1,-8,5,-11,1,-2,-4,-7,-2,-10,6,-11,0,-6,10,-7,5,5,8,-6,5,11,9,15,1,4,7,19,-1,12,6,12,3,17,0,17,-7,14,-4,12,2,9,-1,12,5,1,5,-2,6,-6,4,-6,1,-3,3,-13,9,-12,4,-8,5,7,2,8,8,-5,4,14,4,0,3,-9,-2,-8,-1,-6,-3,-10,-1,-8,-3,0,-6,5,-3,10,1,-2,-4,-11,-2,-13,-5,-6,2,2,4,-10,3,1,2,10,4,-3,2,-16,2,0,4,-10,-1,-3,-6,-8,-7,0,-3,-5,-2,-3,1,-2,-12,-6,-4,-3,-7,3,-6,1,-4,9,-3,-2,-2,-12,-1,-4,-3,-8,-5,-4,4,1,2,-7,1,-5,0,-12,-2,7,-6,-5,-1,-6,0,-5,5,-2,-2,3,-6,5,-5,-4,-2,5,-5,5,-3,0,-5,-9,2,3,-5,-6,-1,4,-9,-7,0,-8,4,-4,8,-2,7,-4,5,-5,5,0,3,-2,1,0,2,-6,4,-1,4,1,7,1,3,-1,2,-2,1,-3,3,-5,2,-9,3,-6,4,-9,3,-8,7,2,1,-5,4,0,4,-6,1,-3,-4,-3,3,0,4,2,1,-8,1,-8,-3,1,-5,-1,-3,3,-5,9,-5,5,-8,11,-8,8,0,3,-3,-3,-2,9,-3,7,-3,9,-5,1,-2,-2,-4,-6,5,-8,1,-4,-6,7,-4,-1,-5,-5,-1,-5,-8,-4,-1,0,3,2,6,2,2,-4,5,-3,5,-4,2,-3,4,-6,2,-5,4,-7,1,-8,4,-9,7,-7,5,-3,10,-5,1,-8,4,-5,-2,-6,-4,-4,-1,-9,-6,-19,3,-15,-3,-1,-6,0,-6,-9,-7,-13,-2,-1,-3,-6,-6,-4,-8,4,-6,-6,-4,-2,-7,-7,-2,-7,-7,-13,0,-10,0,-6,-4,-4,-4,-5,1,-3,4,-3,5,-10,2,-4,-3,-5,2,-5,-1,2,8,-1,6,-5,1,-2,3,1,7,4,4,0,4,2,6,0,4,-2,3,0,4,0,7,-4,4,14,7,12,-1,14,0,11,-2,8,1,16,-1,5,6,2,20,-10,11,-8,5,-15,4,-1,7,13,2,17,-3,-3,12,9,-5,23,8,3,8,9,2,8,2,5,3,9,15,14,4,8,0,2,2,8,0,2,-2,7,5,-2,4,-1,6,-4,5,0,10,2,3,2,3,9,1,4,2,8,3,-1,-5,-2,-3,1,-3,5,-1,-2,-4,-3,1,-8,-7,3,-5,0,-4,10,-2,0,-4,11,2,5,3,11,-4,5,-3,7,3,16,4,12,4,10,-2,1,-3,10,0,2,5,14,3,-2,8,0,8,5,6,9,4,8,-8,8,0,2,8,1,6,-3,-1,-7,3,-1,6,13,3,13,1,10,-2,11,1,11,5,-10,5,-18,-1,-18,-3,-16,-3,-6,6,-10,3,2,10,-4,9,4,6,9,6,23,11,7,2,-1,4,-14,5,-17,-3,-10,-7,2,-6,-16,-8,-20,-9,-7,-14,7,-7,10,-5,-9,-11,-11,-3,-4,-17,-5,-9,-12,1,-6,-8,-12,0,-3,9,-8,11,-8,15,-6,6,-20,-12,-13,-2,-14,5,-4,11,-3,23,9,6,27,9,19,10,19,14,24,19,16,8,28,12,22,5,16,-1,15,8,19,0,18,2,31,-7,-13,-3,11,-6,10,3,17,-6,27,-2,38,-12,8,-4,0,-7,-11,-5,-16,-3,-45,8,-7,-2,16,-7,1,-15,13,-3,8,-2,1,4,-6,5,7,3,24,-6,8,3,-6,7,23,10,9,-1,10,-3,5,7,-8,6,5,6,-7,6,28,-4,5,-5,-12,-1,0,-6,7,-3,16,2,2,6,21,5,35,9,8,-1,-10,-6,12,-1,7,3,19,1,15,4,11,-6,12,6,-11,6,6,4,29,-4,14,-3,36,-11,7,5,-10,5,-1,3,-12,1,4,4,-6,8,0,3,18,9,7,9,7,2,27,-2,2,-6,-10,-8,7,-3,3,-7,-2,-14,11,-6,-5,-7,-19,-14,11,-1,4,3,11,3,3,5,9,5,-6,5,4,7,-11,1,-2,5,8,10,-13,8,18,7,-2,7,5,1,5,-6,-4,-10,11,-1,-5,7,17,4,21,0,18,-6,-9,9,-1,10,18,3,24,-1,21,1,-8,6,12,6,11,0,20,5,26,2,3,2,27,1,8,-2,22,5,19,0,2,5,10,4,24,4,17,-3,-14,-3,23,-1,2,-5,10,2,29,0,22,-5,8,-4,-2,-5,-11,-3,-26,-5,-8,-3,12,-2,15,-2,9,2,5,-7,5,3,16,2,32,-2,2,-5,42,-1,1,7,21,-1,16,0,16,-6,5,-6,-6,-4,12,-8,16,-4,10,10,16,-4,17,3,19,-4,7,3,17,-1,-8,9,14,4,90,-6,9,-6,26,-8,40,2,20,-1,8,-4,-1,-8,12,-3,14,2,18,1,18,-2,19,1,18,-9,12,3,-8,7,5,4,31,-3,21,1,29,-5,-3586,-4],[491,413,5,-7,5,-1,3,-2,-8,-1,-2,-8,-2,-4,-3,-2,0,-5,3,-7,9,-2,7,-5,15,-2,15,3,1,2,-2,7,2,11,-8,3,3,7,-7,0,2,9,10,-3,8,4,-7,6,-3,5,-8,-2,-1,-8,-3,7,-1,2,3,4,-2,4,-12,3,-4,9,-6,3,0,3,10,-1,0,7,9,2,8,-1,2,9,-2,7,-10,-1,-8,2,-12,-4,-9,-2,-5,-6,-9,-2,-10,-10,9,-9,-1,-7,11,-12,5,-5],[-956,691,-7,-3,-13,3,-8,-1,-14,4,9,3,7,4,10,-2,6,-2,3,-2,7,-4],[-1800,715,3600,-7,-11,0,-2,3,-3587,4],[-1800,715,1,1,9,0,14,-3,-1,-2,-10,-2,-13,-1,0,7],[-905,695,0,-10,13,8,12,-7,-3,-7,10,-7,10,7,7,9,1,11,14,-1,15,-1,13,-5,1,-5,-8,-6,7,-5,-1,-5,-19,-7,-14,-1,-11,3,-3,-5,-9,-9,-3,-4,-12,-7,-14,-1,-8,-4,-1,-6,-11,-2,-13,-8,-10,-11,-4,-8,-1,-12,15,-1,4,-10,5,-7,14,2,19,-4,10,-4,7,-5,12,-3,11,-4,16,-1,11,-1,-1,-8,3,-10,7,-11,15,-10,8,3,5,11,-5,15,-7,6,16,4,11,7,6,7,-1,7,-7,9,-12,7,12,11,-5,9,-3,15,7,3,17,-3,10,-1,9,2,9,-3,12,-6,3,-4,18,0,0,-9,3,-12,9,-2,7,-6,15,6,10,11,6,4,8,-9,13,-12,11,-12,-4,-7,13,-5,9,-6,16,-3,7,-3,4,-8,7,-2,4,-3,1,-12,-7,-3,-7,-4,-17,-3,-12,-9,-17,-1,-22,2,-15,0,-10,-1,-8,-7,-13,-4,-15,-14,-11,-9,8,2,16,13,21,8,15,1,9,-5,-9,-6,3,-11,3,-8,13,-5,17,2,10,11,0,-7,7,-4,-12,-6,-23,-6,-9,-4,-12,-8,-7,1,-1,9,18,8,-16,0,-11,-2,1,-3,-10,-5,-11,-3,-10,-3,-6,-7,-1,-1,0,-6,3,-5,4,0,-1,3,3,-2,-1,-3,-6,-1,-5,0,-8,-2,-4,0,-6,-1,-8,-3,15,2,3,-2,-14,-3,-7,0,0,2,-3,-3,3,-1,-2,-7,-7,-8,-1,3,-2,0,-3,3,2,-5,2,-2,0,-4,-3,-4,-5,-8,-1,1,3,6,-5,4,-2,8,-1,-4,2,-6,-7,1,7,-3,0,-9,3,-1,1,-3,2,-10,-7,-8,-10,-3,-7,-6,-5,0,-5,-4,-1,-3,-11,-7,-6,-5,-4,-6,-2,-7,2,-7,3,-8,5,-7,0,-5,4,-11,0,-7,0,-4,-3,-6,-3,-1,-5,1,-1,4,-4,3,-5,8,-5,8,-2,4,2,7,-2,5,-8,8,-4,2,-10,-5,-2,1,-5,5,-6,2,-11,-1,-9,1,-8,-1,-4,-1,2,-3,0,-4,2,-2,-2,-1,-4,1,-4,-2,-7,0,-7,6,-9,-1,-7,2,-6,-1,-9,-2,-9,-8,-10,-4,-5,-5,-3,-4,0,-7,1,-5,2,-3,-4,-9,-2,-7,-1,-14,-1,-5,2,-5,3,-5,2,-8,7,-7,2,-6,4,-5,11,-2,4,-5,9,3,7,1,8,2,6,2,6,4,3,6,0,8,2,3,7,3,11,2,8,0,6,0,3,-2,0,-5,-6,-5,-2,-7,2,-1,-2,-5,-2,-7,-3,2,-2,0,0,-1,2,-1,0,-2,-2,-5,1,-1,-1,-4,1,-1,-2,-5,-2,-2,-1,-1,-2,-3,3,-2,1,2,3,-2,1,0,2,2,3,0,1,-1,1,0,5,0,5,0,3,1,1,1,3,0,3,-1,2,0,2,1,5,-1,1,-1,3,-2,3,-2,4,-1,3,-3,-1,-1,-1,-2,1,-4,-2,-3,-1,-4,-1,-5,1,-2,0,-5,-1,-1,-1,-4,0,-3,-2,-2,1,-3,1,-2,3,-5,4,-4,5,-4,3,-4,0,-2,4,0,1,0,3,-2,5,1,4,2,6,2,3,3,6,0,-1,-1,6,-1,4,-2,4,-3,3,-2,6,-1,7,7,4,1,0,4,2,8,6,5,6,0,1,2,8,-1,8,5,4,3,4,4,4,0,3,-3,-2,-3,-1,-3,-5,-1,3,-4,0,-6,-5,-5,4,-8,4,0,3,8,-4,3,0,8,12,4,-1,4,4,4,3,-7,7,-1,7,-5,0,-3,9,-1,11,1,5,-4,8,-1,6,3,0,2,12,1,12,0,-8,-3,3,-5,8,0,8,-5,1,-8,5,0,4,-2,7,-4,6,-7,0,-5,4,0,6,-5,4,-3,12,-2,1,2,8,0,10,-2,4,-2,7,-2,11,-8,1,-4,4,0,2,-6,6,-17,5,-2,1,-7,-8,-8,3,-3,18,-1,0,-10,8,6,12,-3,17,-7,5,-5,-2,-6,12,3,19,-5,15,0,15,-8,13,-11,7,-3,9,0,4,-4,3,-12,2,-6,-4,-17,-5,-6,-14,-14,-7,-12,-7,-8,-3,-1,-3,-7,1,-19,-3,-15,-1,-7,-3,-4,-2,-13,-10,-13,-1,-10,-9,-5,-2,-6,-11,0,-15,-4,-8,-4,-11,-3,-11,-8,-9,-10,-1,-7,1,-6,-2,-10,-2,-5,-7,-5,-11,-18,-9,-8,-7,-4,-4,-10,-7,-6,-4,-6,-11,-6,-8,2,-5,-1,-9,5,-7,-1,-6,6,-1,-5,13,-9,-2,-7,7,-4,-1,-5,-9,-13,-15,-5,-20,-2,-11,1,2,-6,-2,-8,2,-5,-6,-3,-11,-2,-9,4,-4,-3,1,-10,7,-3,5,4,3,-6,-9,-3,-8,-6,-1,-10,-3,-5,-9,0,-8,-6,-3,-7,10,-7,10,-2,-4,-9,-12,-6,-6,-12,-9,-4,-4,-4,3,-11,6,-6,-4,1,-9,0,-4,-2,-9,-4,-2,-9,-4,-1,-12,4,-11,7,-12,5,-4,7,3,6,-5,6,-1,17,4,10,11,8,-15,3,9,8,3,17,12,-4,5,21,-7,3,-3,-13,-6,2,3,14,3,19,5,6,-3,10,-1,11,4,1,6,16,7,16,5,15,-3,15,3,8,-1,12,6,13,2,19,3,21,3,22,-1,16,-2,15,-10,5,-1,4,-19,10,-18,11,-8,7,-4,8,1,3,-8,13,-10,18,-9,20,-4,5,-4,7,-7,7,-8,4,4,4,-5,10,3,7,8,6,5,7,-2,5,-4,-5,-6,5,2,2,-1,9,3,2,2,6,4,7,-1,4,6,2,6,4,-1,3,4,1,-1,5,3,3,5,1,4,6,4,5,-4,3,2,6,-2,9,2,2,-2,9,-4,5,-3,3,-2,6,2,2,-2,1,-2,3,-5,3,-5,-1,-2,-3,-4,-3,-2,0,-1,-2,5,-6,-3,-1,-1,-1,-5,-1,-2,6,-1,-2,-3,1,-2,4,-4,1,-3,1,-4,0,0,-2,-2,1,-5,2,-2,3,1,1,0,3,-3,2,-4,2,-3,1,-1,3,-3,2,1,-3,-2,-2,-2,2,-4,1,-1,2,0,3,1,4,-2,1,2,2,-4,3,-4,4,-2,3,-5,4,-5,4,1,2,2,-2,1,1,-2,3,-3,1,-1,-3,-6,1,-3,1,-5,2,-5,0,-3,2,-5,2,-6,0,-5,2,-5,4,-12,11,-5,3,-8,3,-6,-1,-8,-3,-5,-1,-7,2,-7,2,-9,5,-8,1,-11,5,-9,4,-2,3,-6,1,-10,3,-4,4,-11,6,-5,6,-2,5,3,1,-1,3,2,3,0,3,-3,5,-1,4,-3,5,-9,10,-10,7,-5,7,-9,4,-1,2,1,6,-5,3,-6,5,-2,7,-6,0,-6,6,-4,5,-1,3,-5,7,-4,8,1,4,-8,4,-3,-1,-6,3,-1,-4,1,-5,1,-7,4,-4,7,-7,2,-3,1,0,2,-4,1,0,2,-6,3,-3,3,-3,6,-5,3,-10,3,-4,3,-5,0,-5,5,0,4,-5,4,-4,0,-2,-5,-4,-1,0,-3,6,-7,6,-7,5,-5,2,0,8,-1,5,-5,3,-7,5,-1,-2,-2,3,-7,2,-6,6,1,1,4,-1,4,4,0,5,-7,7,-6,3,-4,6,-4,6,-4,8,-4,9,-2,5,-6,6,-5,1,-1,3,-6,1,-3,2,-10,1,-2,2,-1,6,-10,10,-8,14,0,2,-5,3,-7,9,-2,8,-5,5,2,8,0,9,-3,8,4,9,2,18,-2,14,-3,8,-3,5,1,2,15,-4,5,-9,3,3,-2,8,-3,8,-2,0,-19,10,-7,4,-18,4,-6,9,2,6,-13,5,-2,8,-12,7,0,5,-6,4,-9,3,-2,9,-13,8,-6,9,-9,1,-16,0,-12,3,-21,10,-9,2,-18,4,-14,-1,-19,5,-12,4,-11,-2,2,-7,-6,-1,-11,-2,-9,-3,-11,-2,-2,5,5,10,11,3,-3,3,-13,-6,-7,-6,-14,-7,7,-5,-9,-8,-11,-4,-10,-3,-3,-4,-15,-5,-3,-5,-12,-4,-7,0,-9,-2,-10,-4,-9,-3,-17,-3,-1,2,11,4,9,3,11,6,12,1,5,4,14,6,2,2,8,4,1,7,6,6,-12,-3,-3,2,-6,-4,-6,5,-3,-3,-4,5,-10,-4,-6,0,-1,6,2,3,-6,4,-13,-2,-9,5,-6,2,-1,6,-7,4,4,6,8,5,3,5,8,1,7,-1,8,4,8,0,7,3,-2,4,-5,2,7,4,-6,0,-11,-2,-3,-3,-7,3,-15,-2,-14,3,-4,4,-13,6,14,4,22,5,8,0,-1,-5,21,0,-8,6,-12,4,-7,5,-10,4,-14,4,6,5,18,0,12,5,3,5,10,4,10,1,19,5,9,-1,15,6,15,-3,8,-4,4,2,17,-1,-1,-2,16,-2,10,1,21,-3,19,-1,8,-1,13,2,15,-3,11,-2,19,-2,16,-5,10,-1,9,4,12,3,15,-1,15,4,16,3,7,-4,7,2,3,5,7,-1,16,-9,14,7,1,-8,12,2,4,3,12,-1,16,-4,23,-4,14,-2,10,1,13,-5,-14,-5,18,-2,27,1,9,2,10,-6,11,5,-10,4,6,4,12,0,9,1,8,-2,10,-6,11,1,17,-5,16,2,15,0,-2,6,9,2,16,-4,0,-9,6,8,8,0,5,10,-11,6,-12,4,1,11,12,7,13,-1,10,-5,14,-11,-9,-5,19,-2],[-1142,731,-5,-4,23,3,13,-5,12,5,9,-4,8,-9,5,4,-7,10,9,1,10,-1,11,-4,6,-10,3,-7,17,-5,18,-5,-1,-4,-16,-1,6,-4,-3,-3,-18,1,-18,3,-11,-1,-19,-3,-30,-2,-13,-1,-6,5,-13,3,-9,-1,-12,8,6,1,16,1,14,0,13,2,-19,2,-22,-1,-14,0,-5,4,23,4,-16,0,-17,3,8,7,7,4,27,6,10,-2],[-1045,734,-9,-6,-15,7,3,1,13,0,8,-2],[-763,731,0,-3,-10,1,-11,0,-11,-2,-3,1,-11,5,1,4,4,1,23,-1,18,-6],[-866,732,8,-7,9,8,26,5,17,-11,-2,-6,20,3,10,4,22,-6,14,-4,1,-5,19,3,10,-7,24,-4,9,-4,9,-9,-18,-5,23,-6,16,-3,15,-9,15,0,-3,-7,-17,-12,-12,4,-16,10,-13,-1,-1,-6,10,-6,14,-5,4,-2,6,-10,-3,-7,-13,2,-25,8,14,-8,11,-6,1,-4,-27,4,-21,6,-12,5,3,3,-15,5,-14,5,0,-3,-29,-2,-9,4,7,7,19,0,20,2,-3,3,4,5,12,10,-2,4,-4,4,-15,5,-21,3,7,2,-11,7,-9,0,-8,4,-5,-3,-18,-2,-36,3,-22,3,-16,1,-8,4,10,4,-14,0,-3,10,8,9,10,4,26,3,-8,-6],[-1004,738,12,-2,18,2,3,-3,-10,-5,16,-4,-2,-9,-17,-4,-9,1,-7,3,-25,8,0,3,21,-1,-11,7,11,4],[1436,732,-15,0,-21,1,-1,1,9,4,13,1,14,-4,1,-3],[-932,728,-11,-8,-11,1,-6,8,0,5,5,5,10,2,21,0,19,-2,-15,-9,-12,-2],[-1205,714,-26,-5,-5,4,-23,6,3,3,8,8,9,7,-10,6,34,1,14,-2,25,0,10,-3,11,-4,-13,-3,-24,-7,-13,-7,0,-4],[1507,751,-11,-4,-16,1,-19,4,3,3,18,-2,25,-2],[-936,750,-6,-4,-14,1,-12,2,5,5,14,2,9,-3,4,-3],[1451,756,-8,-8,-37,0,-16,-2,-20,7,5,6,13,2,27,0,36,-5],[-985,767,8,-4,0,-6,-5,-7,-16,-1,-11,2,0,5,-16,0,-1,7,11,0,15,3,14,0,1,1],[-1082,762,4,-4,9,2,10,0,2,-5,-6,-5,-34,-1,-25,-5,-15,0,-2,3,21,5,-45,-2,-14,2,14,10,9,3,28,-4,18,-6,17,0,-14,9,9,4,10,-1,4,-5],[575,707,-6,-1,-32,2,-3,4,-18,3,-1,5,10,2,-1,6,20,8,-9,2,24,8,-3,5,23,5,33,7,33,1,17,4,20,1,7,-4,-7,-3,-36,-5,-30,-4,-31,-10,-15,-10,-16,-9,2,-9,19,-8],[-947,771,11,-3,20,0,9,-3,-3,-4,12,-3,6,-2,14,0,14,-1,16,2,20,1,17,-1,10,-4,3,-4,-7,-2,-14,-3,-13,2,-29,-2,-20,0,-17,1,-26,3,-4,6,-1,5,-10,4,-21,1,-11,4,4,4,20,-1],[-1162,776,-1,-7,-8,-4,-9,0,-19,-4,-16,-2,-14,2,17,8,21,6,15,0,14,1],[-938,775,-5,0,-19,1,-2,2,20,0,7,-2,-1,-1],[-1102,777,-19,-3,-14,3,8,4,14,1,14,-2,-3,-3],[247,779,-22,-5,-18,3,7,2,-6,4,21,2,4,-4,14,-2],[-1097,786,-12,-2,-16,0,0,2,10,3,5,-1,13,-2],[-958,781,-15,-3,-8,3,-5,4,0,4,13,-1,5,0,12,-4,-2,-3],[-1001,783,4,-4,-16,1,-16,3,-23,1,10,3,-12,2,-1,4,20,-1,27,-4,7,-5],[1051,783,-57,-4,19,13,8,1,7,0,26,-6,-3,-4],[183,797,32,-7,-25,-4,-5,-8,-9,-2,-5,-8,-12,0,-21,6,9,3,-15,3,-20,9,-8,8,28,3,5,-3,14,0,4,3,15,1,13,-4],[254,804,20,-3,-15,-6,-29,-1,-29,2,-2,2,-14,1,-11,4,31,3,14,-2,10,3,25,-3],[511,805,-13,-1,-9,-1,-1,-1,-12,-2,-11,2,6,4,-23,0,20,2,15,0,2,-3,6,3,9,1,15,-2,-4,-2],[999,789,-21,-1,-28,2,-17,4,-8,7,-13,2,26,7,21,3,20,-6,23,-9,-3,-9],[-870,797,12,-4,-14,-3,-18,-7,-18,-1,-21,1,-11,5,1,3,8,3,-19,0,-11,3,-6,5,7,4,7,3,10,1,-4,2,23,1,13,-6,17,-2,16,-2,8,-6],[-685,831,27,-1,21,-1,18,-3,0,-2,-24,-5,-25,-2,-9,-2,22,0,-23,-6,-17,-3,-17,-8,-20,-2,-7,-2,-30,-1,14,-1,-7,-2,8,-5,-9,-3,-16,-3,-5,-4,-14,-3,2,-2,17,0,0,-2,-27,-6,-26,3,-29,-2,-15,1,-19,1,-1,5,18,2,-5,7,7,1,26,-5,-13,7,-17,2,8,4,18,2,3,3,-14,4,-4,6,27,-1,8,-1,16,4,-23,1,-35,-1,-18,4,-8,4,-12,3,-2,3,15,2,12,0,19,2,15,4,12,-1,11,-3,8,6,13,1,18,1,30,1,6,-1,29,1,21,0,22,-1],[-271,835,63,-8,-19,-4,-38,0,-54,-1,5,-2,35,1,31,-3,19,3,8,-4,-11,-5,26,3,48,4,30,-2,6,-4,-41,-7,-5,-3,-32,-1,23,-1,-12,-7,-8,-6,0,-12,12,-6,-15,-1,-17,-3,19,-5,2,-9,-11,0,13,-9,-22,-1,12,-4,-4,-3,-14,-2,-14,0,13,-7,0,-4,-20,4,-5,-3,14,-2,13,-6,3,-8,-17,-2,-8,4,-12,5,3,-6,-12,-6,27,0,14,-1,-27,-8,-27,-8,-30,-4,-11,0,-10,-4,-14,-10,-22,-7,-6,-1,-14,-2,-14,-2,-9,-7,0,-7,-5,-6,-16,-8,4,-8,-5,-8,-5,-10,-14,-1,-15,9,-20,0,-9,5,-7,10,-17,12,-5,7,-2,9,-14,9,4,7,-7,4,10,12,15,3,4,4,2,8,-11,-3,-6,-2,-9,-1,-12,3,-1,7,4,5,10,0,20,-2,-17,6,-9,3,-10,-1,-8,3,11,9,-6,4,-8,7,-12,10,-13,4,0,4,-27,6,-21,1,-27,-1,-24,0,-12,3,-17,6,26,3,20,1,-42,2,-23,4,1,4,38,5,37,5,4,4,-27,3,9,4,34,7,15,1,-4,5,23,2,31,2,31,0,11,-3,26,5,24,-3,14,-1,21,-3,-24,5,1,4,34,6,35,0,13,3,35,1,80,-1]];
+
+  const MERCHANTS = [
+    { id: "lagos", name: "Lagos", country: "Nigeria", lat: 6.52, lon: 3.38, w: 40, areas: ["Lekki", "Yaba", "Ikeja", "Surulere", "Ajah", "Victoria Island"] },
+    { id: "abuja", name: "Abuja", country: "Nigeria", lat: 9.07, lon: 7.49, w: 11, areas: ["Wuse", "Garki", "Gwarinpa", "Maitama"] },
+    { id: "ph", name: "Port Harcourt", country: "Nigeria", lat: 4.82, lon: 7.03, w: 7, areas: ["GRA", "Rumuokoro", "Trans-Amadi"] },
+    { id: "ibadan", name: "Ibadan", country: "Nigeria", lat: 7.38, lon: 3.94, w: 5, areas: ["Bodija", "Ring Road"] },
+    { id: "accra", name: "Accra", country: "Ghana", lat: 5.6, lon: -0.19, w: 6, areas: ["Osu", "East Legon", "Madina"] },
+    { id: "kano", name: "Kano", country: "Nigeria", lat: 12.0, lon: 8.52, w: 4, areas: ["Sabon Gari", "Nassarawa"] },
+    { id: "enugu", name: "Enugu", country: "Nigeria", lat: 6.45, lon: 7.51, w: 3, areas: ["Independence Layout", "New Haven"] },
+    { id: "benin", name: "Benin City", country: "Nigeria", lat: 6.34, lon: 5.62, w: 3, areas: ["GRA", "Ugbowo"] },
+    { id: "nairobi", name: "Nairobi", country: "Kenya", lat: -1.29, lon: 36.82, w: 3, areas: ["Westlands", "Kilimani"] },
+    { id: "kumasi", name: "Kumasi", country: "Ghana", lat: 6.69, lon: -1.62, w: 2, areas: ["Adum", "Asokwa"] },
+    { id: "londonm", name: "London", country: "UK", lat: 51.51, lon: -0.13, w: 2, areas: ["Peckham", "Woolwich"] },
+  ];
+  const BUYERS = [
+    ...MERCHANTS.filter(m => m.country !== "UK").map(m => ({ name: m.name, country: m.country, lat: m.lat, lon: m.lon, w: m.w * 0.7 })),
+    { name: "Uyo", country: "Nigeria", lat: 5.04, lon: 7.91, w: 2 },
+    { name: "Kaduna", country: "Nigeria", lat: 10.52, lon: 7.44, w: 2 },
+    { name: "Owerri", country: "Nigeria", lat: 5.48, lon: 7.03, w: 2 },
+    { name: "Abeokuta", country: "Nigeria", lat: 7.15, lon: 3.35, w: 2 },
+    { name: "Jos", country: "Nigeria", lat: 9.9, lon: 8.86, w: 1.5 },
+    { name: "Ilorin", country: "Nigeria", lat: 8.5, lon: 4.55, w: 1.5 },
+    { name: "Calabar", country: "Nigeria", lat: 4.95, lon: 8.32, w: 1.2 },
+    { name: "Warri", country: "Nigeria", lat: 5.52, lon: 5.75, w: 1.2 },
+    { name: "Takoradi", country: "Ghana", lat: 4.9, lon: -1.76, w: 0.8 },
+    { name: "Mombasa", country: "Kenya", lat: -4.04, lon: 39.67, w: 0.6 },
+    { name: "London", country: "UK", lat: 51.51, lon: -0.13, w: 2.6, intl: true },
+    { name: "Manchester", country: "UK", lat: 53.48, lon: -2.24, w: 1, intl: true },
+    { name: "Houston", country: "USA", lat: 29.76, lon: -95.37, w: 1.3, intl: true },
+    { name: "Atlanta", country: "USA", lat: 33.75, lon: -84.39, w: 0.9, intl: true },
+    { name: "New York", country: "USA", lat: 40.71, lon: -74.0, w: 1, intl: true },
+    { name: "Toronto", country: "Canada", lat: 43.65, lon: -79.38, w: 1.1, intl: true },
+    { name: "Dubai", country: "UAE", lat: 25.2, lon: 55.27, w: 0.8, intl: true },
+    { name: "Johannesburg", country: "South Africa", lat: -26.2, lon: 28.05, w: 0.7, intl: true },
+    { name: "Dublin", country: "Ireland", lat: 53.35, lon: -6.26, w: 0.5, intl: true },
+  ];
+  const CATS = [
+    { cat: "Fashion & native wear", color: "var(--orange)", w: 30, items: [["Ankara two-piece set", 18e3, 65e3], ["Adire kaftan", 25e3, 80e3], ["Aso-oke gele", 15e3, 45e3], ["Senator native wear", 30e3, 90e3], ["Leather slides", 12e3, 35e3]] },
+    { cat: "Beauty & skincare", color: "var(--deep)", w: 20, items: [["Shea butter body cream", 4.5e3, 15e3], ["Lip gloss bundle", 6e3, 18e3], ["Black soap set", 5e3, 12e3], ["Perfume oil", 8e3, 30e3]] },
+    { cat: "Food & drinks", color: "var(--coral)", w: 18, items: [["Small chops tray", 25e3, 70e3], ["Jollof party pack", 35e3, 120e3], ["Zobo, 6 bottles", 6e3, 15e3], ["Chin chin jar", 3.5e3, 9e3], ["Suya spice", 3e3, 8e3]] },
+    { cat: "Hair & wigs", color: "var(--green)", w: 12, items: [["Bone-straight wig", 120e3, 450e3], ["Braiding extensions", 4e3, 12e3], ["Frontal wig unit", 150e3, 380e3]] },
+    { cat: "Phones & gadgets", color: "var(--blue)", w: 12, items: [["Power bank", 18e3, 45e3], ["Wireless earbuds", 25e3, 90e3], ["Smart watch", 35e3, 120e3], ["Phone case", 4e3, 12e3]] },
+    { cat: "Home & living", color: "var(--gold)", w: 8, items: [["Scented candle", 8e3, 25e3], ["Throw pillow set", 15e3, 40e3], ["Kitchen organiser", 10e3, 30e3]] },
+  ];
+  const CHANNELS = [
+    { id: "WhatsApp", color: "var(--green)", w: 36 },
+    { id: "Instagram", color: "var(--gold)", w: 24 },
+    { id: "Bumpa website", color: "var(--blue)", w: 22 },
+    { id: "In-store POS", color: "var(--orange)", w: 12 },
+    { id: "Facebook", color: "var(--coral)", w: 6 },
+  ];
+  const ARC_COLORS = [0xff5a1f, 0xffffff, 0x009444, 0xff7a66, 0x9fb2ff, 0xffc14d, 0x7cf0b4];
+
+  const pick = (arr) => { let t = 0; for (const a of arr) t += a.w; let r = Math.random() * t; for (const a of arr) if ((r -= a.w) <= 0) return a; return arr[arr.length - 1]; };
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const fmt = new Intl.NumberFormat("en-NG");
+  const naira = (v) => "₦" + fmt.format(Math.round(v));
+  const short = (v) => v >= 1e9 ? "₦" + (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? "₦" + (v / 1e6).toFixed(1) + "M" : naira(v);
+
+  const RATE = 5.2; // orders per second
+  function makeOrder() {
+    const m = pick(MERCHANTS), ch = pick(CHANNELS), c = pick(CATS);
+    const item = c.items[Math.floor(Math.random() * c.items.length)];
+    let buyer;
+    if (ch.id === "In-store POS" || Math.random() < 0.15) buyer = BUYERS.find(b => b.name === m.name) || BUYERS[0];
+    else { do { buyer = pick(BUYERS); } while (buyer.name === m.name); }
+    const qty = Math.random() < 0.22 ? 2 + Math.floor(Math.random() * 3) : 1;
+    let price = rand(item[1], item[2]); price = price > 50e3 ? Math.round(price / 1000) * 1000 : Math.round(price / 500) * 500;
+    return { m, ch, cat: c, item: item[0], qty, value: price * qty, buyer, area: m.areas[Math.floor(Math.random() * m.areas.length)], local: buyer.name === m.name };
+  }
+
+  // Rolling one-minute window
+  const win = [];
+  let ordersToday, salesToday, shoppersToday, bestDay;
+  const now0 = performance.now();
+  for (let t = now0 - 60000; t < now0; t += 1000 / RATE) win.push({ t, o: makeOrder() });
+  {
+    const d = new Date(new Date().toLocaleString("en-US", { timeZone: "Africa/Lagos" }));
+    const secs = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    ordersToday = Math.round((Math.max(0, secs - 6 * 3600) * 1.2 + 900) * RATE);
+    salesToday = ordersToday * 31500;
+    shoppersToday = Math.round(ordersToday * 0.82);
+    bestDay = 1180 + Math.round(Math.random() * 200);
+  }
+  function record(o) {
+    win.push({ t: performance.now(), o });
+    ordersToday++; salesToday += o.value; if (Math.random() < 0.82) shoppersToday++;
+    lastOrders.unshift(o); if (lastOrders.length > 8) lastOrders.pop();
+  }
+  const lastOrders = win.slice(-8).map(e => e.o).reverse();
+  function minuteStats() {
+    const cut = performance.now() - 60000;
+    while (win.length && win[0].t < cut) win.shift();
+    const s = { orders: win.length, sales: 0, items: 0, cats: {}, cities: {}, chans: {} };
+    for (const { o } of win) {
+      s.sales += o.value; s.items += o.qty;
+      s.cats[o.cat.cat] = (s.cats[o.cat.cat] || 0) + 1;
+      s.cities[o.buyer.name] = (s.cities[o.buyer.name] || 0) + 1;
+      s.chans[o.ch.id] = (s.chans[o.ch.id] || 0) + 1;
+    }
+    return s;
+  }
+
+  // ---------- Globe texture ----------
+  const TW = 4096, TH = 2048;
+  const tex = document.createElement("canvas"); tex.width = TW; tex.height = TH;
+  const g = tex.getContext("2d");
+  const X = (lon) => (lon + 180) / 360 * TW, Y = (lat) => (90 - lat) / 180 * TH;
+  const landPath = new Path2D();
+  for (const ring of LAND) {
+    let x = 0, y = 0;
+    for (let i = 0; i < ring.length; i += 2) {
+      x += ring[i]; y += ring[i + 1];
+      const px = X(x / 10), py = Y(y / 10);
+      i === 0 ? landPath.moveTo(px, py) : landPath.lineTo(px, py);
+    }
+    landPath.closePath();
+  }
+  // a great circle crossing the equator at lon0 with inclination inc, as an equirectangular polyline
+  function greatCircle(inc, lon0) {
+    const pts = [], ti = Math.tan(inc * Math.PI / 180);
+    for (let lon = -180; lon <= 180; lon += 0.25) {
+      const lat = Math.atan(ti * Math.sin((lon - lon0) * Math.PI / 180)) * 180 / Math.PI;
+      pts.push([X(lon), Y(lat)]);
+    }
+    const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, len };
+  }
+  function at(path, s) {
+    const { pts, len } = path; let i = 1;
+    while (i < len.length - 1 && len[i] < s) i++;
+    const a = pts[i - 1], b = pts[i], f = (s - len[i - 1]) / Math.max(1e-6, len[i] - len[i - 1]);
+    return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(b[1] - a[1], b[0] - a[0]) };
+  }
+  const BAND1 = greatCircle(22, -60), BAND2 = greatCircle(-30, 20);
+  function drawBand(path, bandColor, ink, pillBg, pillInk, tokens) {
+    g.save();
+    g.lineWidth = 104; g.strokeStyle = bandColor; g.lineCap = "butt";
+    g.beginPath(); path.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+    g.font = "800 condensed 70px Archivo, 'Arial Narrow', sans-serif";
+    g.textBaseline = "middle";
+    const total = path.len[path.len.length - 1];
+    let s = 20, k = 0;
+    while (s < total - 40) {
+      const tk = tokens[k++ % tokens.length];
+      const w = g.measureText(tk.t).width + (tk.pill ? 56 : 0);
+      if (s + w > total) break;
+      const p = at(path, s + w / 2);
+      g.save(); g.translate(p.x, p.y); g.rotate(p.ang);
+      if (tk.pill) {
+        g.fillStyle = pillBg; g.beginPath(); g.roundRect ? g.roundRect(-w / 2, -40, w, 80, 40) : g.rect(-w / 2, -40, w, 80); g.fill();
+        g.fillStyle = pillInk;
+      } else g.fillStyle = ink;
+      g.textAlign = "center"; g.fillText(tk.t, 0, 4);
+      g.restore();
+      s += w + 44;
+    }
+    g.restore();
+  }
+  function drawTexture(stats) {
+    g.fillStyle = "#0b0a0f"; g.fillRect(0, 0, TW, TH);
+    // giant wordmarks in the oceans
+    g.save();
+    g.fillStyle = "#f4f2f7";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "900 condensed 560px Archivo, 'Arial Narrow', sans-serif";
+    g.fillText("bumpa", X(-28), Y(-30));
+    g.fillText("bumpa", X(78), Y(-28));
+    g.fillText("bumpa", X(-140), Y(-8));
+    g.restore();
+    const opm = fmt.format(stats.orders), spm = short(stats.sales);
+    drawBand(BAND1, "#f4f2f7", "#0b0a0f", "#0b0a0f", "#f4f2f7", [
+      { t: "ORDERS PER MINUTE" }, { t: opm, pill: true }, { t: "SALES PER MINUTE" }, { t: spm, pill: true }, { t: "✶ BUMPA LIVE ✶" },
+    ]);
+    drawBand(BAND2, "#009444", "#ffffff", "#ffffff", "#009444", [
+      { t: "SHOPPERS TODAY" }, { t: fmt.format(shoppersToday), pill: true }, { t: "CYBER MONDAY" }, { t: "ITEMS PER MINUTE" }, { t: fmt.format(stats.items), pill: true },
+    ]);
+    // soft shadow the raised continents cast onto the sunken text layer
+    g.save();
+    g.filter = "blur(22px)";
+    g.fillStyle = "rgba(0,0,0,0.9)";
+    g.translate(14, 18);
+    g.lineWidth = 30; g.strokeStyle = "rgba(0,0,0,0.9)";
+    g.fill(landPath, "evenodd"); g.stroke(landPath);
+    g.restore();
+  }
+  // Continents live on their own canvas so they can sit on a raised shell above the text
+  const landTex = document.createElement("canvas"); landTex.width = TW; landTex.height = TH;
+  {
+    const l = landTex.getContext("2d");
+    l.lineJoin = "round";
+    l.strokeStyle = "#5df2a8"; l.lineWidth = 14; l.stroke(landPath);
+    l.fillStyle = "#3d5cff"; l.fill(landPath, "evenodd");
+  }
+
+  // ---------- Three.js ----------
+  const wrap = document.getElementById("globe");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  wrap.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  const globe = new THREE.Group(); scene.add(globe);
+  const R = 1;
+  const toVec = (lat, lon, r = R) => { const a = lat * Math.PI / 180, b = lon * Math.PI / 180; return new THREE.Vector3(r * Math.cos(a) * Math.sin(b), r * Math.sin(a), r * Math.cos(a) * Math.cos(b)); };
+
+  const texture = new THREE.CanvasTexture(tex);
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const earth = new THREE.Mesh(
+    new THREE.SphereGeometry(R, 96, 96),
+    new THREE.ShaderMaterial({
+      uniforms: { map: { value: texture } },
+      vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `uniform sampler2D map; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){
+          vec3 c = texture2D(map, vUv).rgb;
+          float f = clamp(dot(vN, vV), 0., 1.);
+          vec3 L = normalize(vec3(-0.5, 0.6, 0.8));
+          float diff = 0.62 + 0.45 * max(dot(vN, L), 0.);
+          float spec = pow(max(dot(reflect(-L, vN), vV), 0.), 28.) * 0.18;
+          c = c * diff * mix(0.75, 1.0, smoothstep(0.0, 0.5, f)) + spec;
+          gl_FragColor = vec4(c, 1.);
+        }`,
+    })
+  );
+  earth.rotation.y = -Math.PI / 2; // align equirectangular texture with toVec()
+  globe.add(earth);
+
+  // Raised land: a top shell plus stacked wall shells, so continents read as thick slabs above the text
+  const LAND_R = 1.032, WALLS = 7;
+  const landTexture = new THREE.CanvasTexture(landTex);
+  landTexture.anisotropy = texture.anisotropy;
+  const shellGeo = new THREE.SphereGeometry(1, 128, 128);
+  const shellFS = `uniform sampler2D map; uniform vec3 uWall; uniform float uTop; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){
+      vec4 t = texture2D(map, vUv);
+      if (t.a < 0.5) discard;
+      vec3 c = uTop > 0.5 ? t.rgb : uWall;
+      vec3 L = normalize(vec3(-0.5, 0.6, 0.8));
+      float f = clamp(dot(vN, vV), 0., 1.);
+      float diff = 0.7 + 0.4 * max(dot(vN, L), 0.);
+      float spec = uTop > 0.5 ? pow(max(dot(reflect(-L, vN), vV), 0.), 24.) * 0.22 : 0.;
+      gl_FragColor = vec4(c * diff * mix(0.8, 1.0, smoothstep(0.0, 0.4, f)) + spec, 1.);
+    }`;
+  const shellVS = `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`;
+  for (let i = 0; i <= WALLS; i++) {
+    const top = i === WALLS;
+    const shell = new THREE.Mesh(shellGeo, new THREE.ShaderMaterial({
+      uniforms: { map: { value: landTexture }, uTop: { value: top ? 1 : 0 }, uWall: { value: new THREE.Color(0x161d6e).lerp(new THREE.Color(0x3a49d6), i / WALLS) } },
+      vertexShader: shellVS, fragmentShader: shellFS,
+    }));
+    shell.scale.setScalar(1.004 + (LAND_R - 1.004) * i / WALLS);
+    shell.rotation.y = -Math.PI / 2;
+    globe.add(shell);
+  }
+
+  // Order sparkles scattered over the land
+  {
+    const lctx = landTex.getContext("2d");
+    const pos = [], col = [], seed = [];
+    const palette = [0xffffff, 0xff5a1f, 0x009444, 0xffc14d, 0x7cf0d0, 0xff7a66].map(c => new THREE.Color(c));
+    let tries = 0;
+    while (pos.length < 900 * 3 && tries++ < 20000) {
+      const lat = Math.asin(rand(-0.85, 0.95)) * 180 / Math.PI, lon = rand(-180, 180);
+      if (!lctx.isPointInPath(landPath, X(lon), Y(lat), "evenodd")) continue;
+      const v = toVec(lat, lon, LAND_R + 0.002); pos.push(v.x, v.y, v.z);
+      const c = palette[Math.floor(Math.random() * palette.length)]; col.push(c.r, c.g, c.b);
+      seed.push(Math.random() * 6.28);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    sg.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    sg.setAttribute("aSeed", new THREE.Float32BufferAttribute(seed, 1));
+    window.__spark = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, vertexColors: true,
+      uniforms: { uTime: { value: 0 }, uPR: { value: renderer.getPixelRatio() } },
+      vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPR; varying vec3 vC; varying float vA;
+        void main(){ vC = color; vec4 mv = modelViewMatrix*vec4(position,1.);
+          float tw = 0.5 + 0.5*sin(uTime*2.2 + aSeed*7.);
+          vA = tw * smoothstep(0.0, 0.25, dot(normalize(normalMatrix*normalize(position)), normalize(-mv.xyz)));
+          gl_PointSize = (1.6 + tw*2.2) * uPR; gl_Position = projectionMatrix*mv; }`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+        void main(){ float d = length(gl_PointCoord-.5); if (d>.5) discard; gl_FragColor = vec4(vC, vA*smoothstep(.5,.15,d)); }`,
+    });
+    globe.add(new THREE.Points(sg, window.__spark));
+  }
+
+  function refreshTexture() { drawTexture(minuteStats()); texture.needsUpdate = true; }
+  refreshTexture();
+  if (document.fonts && document.fonts.load) {
+    Promise.all([document.fonts.load("900 100px Archivo"), document.fonts.load("800 70px Archivo")]).then(refreshTexture).catch(() => {});
+  }
+
+  // Arcs
+  const slerp = (a, b, t) => { const ang = a.angleTo(b); if (ang < 1e-4) return a.clone(); const s = Math.sin(ang); return a.clone().multiplyScalar(Math.sin((1 - t) * ang) / s).add(b.clone().multiplyScalar(Math.sin(t * ang) / s)); };
+  const arcVS = `varying float vT; void main(){ vT = uv.x; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+  const arcFS = `uniform float uHead; uniform float uTail; uniform float uFade; uniform vec3 uColor; varying float vT;
+    void main(){
+      float a = smoothstep(uHead - uTail, uHead, vT) * step(vT, uHead);
+      vec3 c = mix(uColor, vec3(1.), smoothstep(uHead - 0.04, uHead, vT) * 0.6);
+      gl_FragColor = vec4(c, a * uFade);
+    }`;
+  const arcs = [], rings = [];
+  const ringGeo = new THREE.RingGeometry(0.7, 1, 40);
+  const Z = new THREE.Vector3(0, 0, 1);
+  function spawnRing(v, color, size, life) {
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    m.position.copy(v.clone().normalize().multiplyScalar(LAND_R + 0.004));
+    m.quaternion.setFromUnitVectors(Z, v.clone().normalize());
+    m.scale.setScalar(0.001); globe.add(m);
+    rings.push({ m, t: 0, life, size });
+  }
+  function spawnArc(o, followed) {
+    const a = toVec(o.m.lat, o.m.lon), b = toVec(o.buyer.lat, o.buyer.lon);
+    const ang = a.angleTo(b), h = 0.12 + ang * 0.55;
+    const curve = new THREE.CubicBezierCurve3(a.clone().multiplyScalar(LAND_R + 0.002), slerp(a, b, 0.2).normalize().multiplyScalar(LAND_R + h), slerp(a, b, 0.8).normalize().multiplyScalar(LAND_R + h), b.clone().multiplyScalar(LAND_R + 0.002));
+    const color = followed ? 0xffc14d : ARC_COLORS[Math.floor(Math.random() * ARC_COLORS.length)];
+    const mesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, Math.max(32, Math.round(ang * 100)), followed ? 0.011 : 0.0042, 6, false),
+      new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: arcVS, fragmentShader: arcFS,
+        uniforms: { uHead: { value: 0 }, uTail: { value: followed ? 1 : 0.6 }, uFade: { value: 1 }, uColor: { value: new THREE.Color(color) } } })
+    );
+    globe.add(mesh);
+    spawnRing(a, color, 0.03, 0.8);
+    arcs.push({ mesh, t: 0, dur: (followed ? 2.6 : 1.4) + ang * (followed ? 2.2 : 1.1), landed: false, o, b, color, followed });
+  }
+
+  // ---------- Interaction ----------
+  const view = { lon: 6, lat: 22 }, target = { lon: null, lat: null };
+  let vel = 0, velLat = 0, dragging = false, lastInteract = -1e9, pid = null, px = 0, py = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  wrap.addEventListener("pointerdown", (e) => { pid = e.pointerId; px = e.clientX; py = e.clientY; dragging = true; vel = velLat = 0; target.lon = null; wrap.classList.add("dragging"); try { wrap.setPointerCapture(pid); } catch (_) {} });
+  wrap.addEventListener("pointermove", (e) => {
+    if (!dragging || e.pointerId !== pid) return;
+    const k = 220 / wrap.clientWidth;
+    const dx = (e.clientX - px) * k, dy = (e.clientY - py) * k;
+    view.lon -= dx; vel = -dx;
+    if (e.pointerType !== "touch") { view.lat = Math.max(-60, Math.min(70, view.lat + dy)); velLat = dy; }
+    px = e.clientX; py = e.clientY; lastInteract = performance.now();
+  });
+  const end = () => { dragging = false; pid = null; wrap.classList.remove("dragging"); lastInteract = performance.now(); };
+  wrap.addEventListener("pointerup", end); wrap.addEventListener("pointercancel", end);
+
+  // Track a live order
+  let followNext = false, followTimer = 0;
+  const card = document.getElementById("trackCard");
+  document.getElementById("trackBtn").addEventListener("click", () => { followNext = true; });
+  function showTrack(o, landed) {
+    const where = `${o.cat.cat.split(" ")[0]} store in ${o.area}, ${o.m.name} → ${o.buyer.name}, ${o.buyer.country}`;
+    card.innerHTML = `<div class="h">${landed ? "Delivered to the map ✓" : "Order in flight · " + o.ch.id}</div>
+      <div class="what">${o.qty > 1 ? o.qty + " × " : ""}${o.item}</div>
+      <div class="route">${where} · <span class="amt">${naira(o.value)}</span></div>`;
+    card.hidden = false;
+    clearTimeout(followTimer);
+    if (landed) followTimer = setTimeout(() => { card.hidden = true; }, 3500);
+  }
+
+  // ---------- Panels ----------
+  const $ = (id) => document.getElementById(id);
+  // Odometer: each digit is a vertical strip of 0-9 that glides to its new value
+  const STRIP = `<span class="od"><span class="od-strip">${"0123456789".split("").map(n => `<span>${n}</span>`).join("")}</span></span>`;
+  const shape = (t) => t.replace(/\d/g, "0");
+  function roll(el, text) {
+    if (el.__t === text) return;
+    const fresh = el.__t === undefined || shape(el.__t) !== shape(text);
+    el.__t = text;
+    if (fresh) {
+      el.innerHTML = `<span class="sr">${text}</span><span class="roll" aria-hidden="true">${[...text].map(c => /\d/.test(c) ? STRIP : `<span class="od-s">${c}</span>`).join("")}</span>`;
+    } else el.firstChild.textContent = text;
+    const apply = () => {
+      const strips = el.querySelectorAll(".od-strip"); let k = 0;
+      for (const c of el.__t) if (/\d/.test(c) && strips[k]) strips[k++].style.transform = `translateY(${-c}em)`;
+    };
+    fresh ? requestAnimationFrame(() => requestAnimationFrame(apply)) : apply();
+  }
+
+  const catRows = CATS.map(c => {
+    const li = document.createElement("li"); li.className = "cat";
+    li.innerHTML = `<span class="i"></span><span><span class="bar" style="background:${c.color}">${c.cat}</span></span><span class="n num"></span>`;
+    $("cats").appendChild(li);
+    return { c, li, i: li.querySelector(".i"), bar: li.querySelector(".bar"), n: li.querySelector(".n") };
+  });
+  const DOTS = 20;
+  const cityRows = Array.from({ length: 5 }, (_, r) => {
+    const li = document.createElement("li"); li.className = "city";
+    li.innerHTML = `<span class="i">${r + 1}</span><span class="name"></span><span class="dots">${"<i></i>".repeat(DOTS)}</span><span class="n num"></span>`;
+    $("cities").appendChild(li);
+    return { name: li.querySelector(".name"), dots: [...li.querySelectorAll(".dots i")], n: li.querySelector(".n") };
+  });
+  $("waffle").innerHTML = "<i></i>".repeat(48);
+  const waffleCells = [...$("waffle").children];
+  const chanRows = CHANNELS.map(c => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="sw" style="background:${c.color}"></span><span>${c.id}</span><span class="n num"></span>`;
+    $("chans").appendChild(li);
+    return { c, n: li.querySelector(".n") };
+  });
+
+  function renderPanels(s) {
+    roll($("salesMin"), naira(s.sales));
+    roll($("ordersMin"), fmt.format(s.orders));
+    roll($("tOrders"), fmt.format(s.orders));
+    roll($("tShoppers"), shoppersToday >= 1e6 ? (shoppersToday / 1e6).toFixed(2) + "M" : fmt.format(shoppersToday));
+    roll($("tItems"), fmt.format(s.items));
+    roll($("tBest"), fmt.format(bestDay));
+
+    const ranked = catRows.map(r => ({ r, n: s.cats[r.c.cat] || 0 })).sort((a, b) => b.n - a.n);
+    const maxC = Math.max(1, ranked[0].n);
+    ranked.forEach(({ r, n }, rank) => {
+      r.li.style.order = rank; r.li.hidden = rank >= 5;
+      r.i.textContent = rank + 1;
+      r.bar.style.width = Math.max(38, n / maxC * 100) + "%";
+      roll(r.n, String(n));
+    });
+
+    const cities = Object.entries(s.cities).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxCity = Math.max(1, cities[0] ? cities[0][1] : 1);
+    cityRows.forEach((row, i) => {
+      const [name, n] = cities[i] || ["–", 0];
+      row.name.textContent = name;
+      const dots = Math.max(1, Math.round(n / maxCity * DOTS)), dark = Math.ceil(dots * 0.7);
+      row.dots.forEach((d, k) => { d.className = k < dark ? "d" : k < dots ? "l" : ""; });
+      roll(row.n, String(n));
+    });
+
+    const tot = Math.max(1, s.orders);
+    let cells = [];
+    CHANNELS.forEach(c => { const k = Math.round((s.chans[c.id] || 0) / tot * 48); for (let i = 0; i < k; i++) cells.push(c.color); });
+    cells = cells.slice(0, 48); while (cells.length < 48) cells.push(CHANNELS[0].color);
+    waffleCells.forEach((el, i) => { el.style.background = cells[i]; });
+    chanRows.forEach(r => roll(r.n, String(s.chans[r.c.id] || 0)));
+  }
+
+  // Marquees
+  function fillMarquee(a, b, html) { $(a).innerHTML = html; $(b).innerHTML = html; }
+  function renderMarquees(s) {
+    fillMarquee("mqA", "mqA2", `
+      <span class="item"><span class="big num">${short(salesToday)}</span><span class="tiny">Sales<br>today</span></span><span class="star">✶</span>
+      <span class="item"><span class="logo">bumpa</span><span class="tiny">• live</span></span><span class="star">✶</span>
+      <span class="item"><span class="big num">${fmt.format(s.orders)}</span><span class="tiny">Orders<br>per min</span></span><span class="star">✶</span>
+      <span class="item"><span class="big num">${fmt.format(ordersToday)}</span><span class="tiny">Orders<br>today</span></span><span class="star">✶</span>`);
+    const chipColors = [["#cdebd9", "#005a2a"], ["#009444", "#ffffff"], ["#ffe2d4", "#d6400b"], ["#f6ebc4", "#3d5cff"]];
+    fillMarquee("mqB", "mqB2", lastOrders.slice(0, 4).map((o, i) => `<span class="chip" style="background:${chipColors[i % 4][0]};color:${chipColors[i % 4][1]}">${o.qty} ${o.item}</span><span class="item"><span class="logo">bumpa</span><span class="tiny">Just<br>bought</span></span>`).join(""));
+    const intl = Object.entries(s.cities).filter(([n]) => BUYERS.find(b => b.name === n && b.intl)).reduce((t, [, v]) => t + v, 0);
+    fillMarquee("mqC", "mqC2", `
+      <span class="chip" style="background:#3d5cff;color:#fff">${fmt.format(intl)} diaspora orders / min</span>
+      <span class="item"><span class="logo">bumpa</span><span class="tiny">per<br>minute</span></span>
+      <span class="chip" style="background:#ff5a1f;color:#fff">${short(s.sales / Math.max(1, s.orders))} avg. order</span>
+      <span class="chip" style="background:#009444;color:#fff">${fmt.format(s.chans["WhatsApp"] || 0)} via WhatsApp</span>`);
+  }
+
+  // Sales-per-minute area chart (a new point every 5 s, slid in from the right)
+  const SALES_PTS = 30;
+  const salesHist = [];
+  { const base = minuteStats().sales; for (let i = 0; i < SALES_PTS; i++) salesHist.push(base * (0.82 + i * 0.006 + Math.random() * 0.06)); }
+  let peak = Math.max(...salesHist) * 1.04, peakShown = peak;
+  let slide = null; // { next, t0 }
+  function smoothPath(pts) {
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d;
+  }
+  function drawArea(now) {
+    peakShown += (peak - peakShown) * 0.08;
+    const top = peakShown * 1.12, step = 300 / (SALES_PTS - 1);
+    let vals = salesHist, shift = 0;
+    if (slide) {
+      const p = Math.min(1, (now - slide.t0) / 1100);
+      shift = 1 - Math.pow(1 - p, 3);
+      vals = [...salesHist, slide.next];
+      if (p >= 1) { salesHist.shift(); salesHist.push(slide.next); slide = null; vals = salesHist; shift = 0; }
+    }
+    const pts = vals.map((v, i) => [(i - shift) * step, 100 - v / top * 100]);
+    const line = smoothPath(pts);
+    $("areaLine").setAttribute("d", line);
+    $("areaFill").setAttribute("d", `${line} L${pts[pts.length - 1][0].toFixed(1)},100 L${pts[0][0].toFixed(1)},100 Z`);
+    const lastV = vals.length > SALES_PTS ? vals[SALES_PTS - 1] + (vals[SALES_PTS] - vals[SALES_PTS - 1]) * shift : vals[SALES_PTS - 1];
+    $("areaEnd").style.bottom = (lastV / top * 100).toFixed(2) + "%";
+    $("recLine").style.bottom = (peakShown / top * 100).toFixed(2) + "%";
+  }
+  (function areaLoop(now) { drawArea(now); requestAnimationFrame(areaLoop); })(performance.now());
+
+  // Orders per 10 s dot matrix
+  const DOT_COLS = 60;
+  const buckets = Array.from({ length: DOT_COLS }, () => Math.round(RATE * 10 * rand(0.85, 1.12)));
+  let bucketNow = 0;
+  const dc = $("dots10"), dctx = dc.getContext("2d");
+  function renderDots() {
+    const w = dc.clientWidth, h = dc.clientHeight, pr = Math.min(devicePixelRatio || 1, 2);
+    if (dc.width !== Math.round(w * pr)) { dc.width = Math.round(w * pr); dc.height = Math.round(h * pr); }
+    dctx.setTransform(pr, 0, 0, pr, 0, 0); dctx.clearRect(0, 0, w, h);
+    const rows = 10, cell = h / rows, r = cell * 0.3;
+    const fit = Math.min(DOT_COLS, Math.floor(w / cell));
+    const cols = [...buckets.slice(1), bucketNow].slice(-fit);
+    const maxB = RATE * 10 * 1.3;
+    const orange = getComputedStyle(root).getPropertyValue("--orange").trim() || "#ff5a1f";
+    const off = getComputedStyle(root).getPropertyValue("--dot-off").trim() || "#ddd";
+    cols.forEach((n, c) => {
+      const lit = Math.round(n / maxB * rows);
+      for (let k = 0; k < rows; k++) {
+        dctx.fillStyle = k < lit ? orange : off;
+        dctx.beginPath(); dctx.arc(w - (fit - c - 0.5) * cell, h - (k + 0.5) * cell, r, 0, 7); dctx.fill();
+      }
+    });
+  }
+
+  // Milestones
+  const MILESTONES = [
+    ["Best sales day", "merchant in"], ["First ₦1M day", "merchant in"], ["First diaspora order", "merchant in"], ["100th order today", "merchant in"], ["New store live", "merchant in"],
+  ];
+  let msAt = performance.now(), msText = null;
+  function newMilestone() {
+    const [what, mid] = MILESTONES[Math.floor(Math.random() * MILESTONES.length)];
+    const m = pick(MERCHANTS);
+    if (what === "Best sales day") bestDay++;
+    msText = { what, mid, city: m.name }; msAt = performance.now();
+    const el = $("milestone"); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+    renderMilestone();
+  }
+  function renderMilestone() {
+    if (!msText) return;
+    const ago = Math.max(1, Math.round((performance.now() - msAt) / 1000));
+    $("milestone").innerHTML = `<span class="pill p1">${msText.what}</span><span class="mid">${msText.mid}</span><span class="pill p2">${msText.city}</span><span class="ago">${ago}s ago</span>`;
+  }
+  newMilestone();
+
+  // Clock
+  function renderClock() {
+    $("clock").textContent = new Date().toLocaleTimeString("en-GB", { timeZone: "Africa/Lagos", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " WAT";
+  }
+
+  // First full paint
+  { const s = minuteStats(); renderPanels(s); renderMarquees(s); renderDots(); renderClock(); }
+
+  setInterval(() => { renderClock(); renderMilestone(); }, 1000);
+  setInterval(() => { const s = minuteStats(); renderPanels(s); }, 1000);
+  setInterval(() => { if (slide) return; const s = minuteStats(); slide = { next: s.sales, t0: performance.now() }; peak = Math.max(peak, s.sales); }, 5000);
+  setInterval(() => { buckets.shift(); buckets.push(bucketNow); bucketNow = 0; }, 10000);
+  setInterval(renderDots, 500);
+  setInterval(refreshTexture, 3000);
+  setInterval(() => renderMarquees(minuteStats()), 9000);
+  setInterval(() => { if (Math.random() < 0.7) newMilestone(); }, 4000);
+  new MutationObserver(renderDots).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ---------- Resize ----------
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+    // globe fills ~66% of the canvas (the canvas is 1.5x its column, so the globe matches the column)
+    const frac = wrap.parentElement.clientWidth / w * 0.98;
+    camera.position.set(0, 0, 1 / (frac * Math.tan(15 * Math.PI / 180)) / Math.min(1, camera.aspect));
+    renderDots();
+  }
+  new ResizeObserver(resize).observe(wrap); resize();
+
+  // ---------- Loop ----------
+  let last = performance.now(), acc = 0;
+  // Intro: the globe starts small and far back, spins in and settles toward the viewer
+  const INTRO = reduce ? 0 : 1.9;
+  let introT = 0;
+  const easeOut = (x) => 1 - Math.pow(1 - x, 4);
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    introT += dt;
+    const ip = INTRO ? Math.min(1, introT / INTRO) : 1, ie = easeOut(ip);
+    globe.scale.setScalar(0.35 + 0.65 * ie + Math.sin(ip * Math.PI) * 0.04);
+    if (ip > 0.45) acc += dt * RATE * rand(0.6, 1.4) * (ip < 1 ? 2 : 1);
+    while (acc >= 1) {
+      acc -= 1;
+      const o = makeOrder();
+      const follow = followNext && !o.local;
+      if (o.local) { spawnRing(toVec(o.m.lat + rand(-.3, .3), o.m.lon + rand(-.3, .3)), o.ch.id === "In-store POS" ? 0xff5a1f : 0xffffff, 0.028, 1); record(o); bucketNow++; }
+      else {
+        spawnArc(o, follow);
+        if (follow) {
+          followNext = false; showTrack(o, false);
+          const mid = slerp(toVec(o.m.lat, o.m.lon), toVec(o.buyer.lat, o.buyer.lon), 0.5);
+          const lat = Math.asin(mid.y) * 180 / Math.PI, lon = Math.atan2(mid.x, mid.z) * 180 / Math.PI;
+          target.lon = view.lon + ((((lon - view.lon) % 360) + 540) % 360 - 180); target.lat = Math.max(-50, Math.min(60, lat));
+          lastInteract = now;
+        }
+      }
+    }
+
+    if (target.lon !== null) {
+      const k = 1 - Math.pow(0.03, dt);
+      view.lon += (target.lon - view.lon) * k; view.lat += (target.lat - view.lat) * k;
+      if (Math.abs(target.lon - view.lon) < 0.05 && Math.abs(target.lat - view.lat) < 0.05) target.lon = null;
+    } else if (!dragging) {
+      view.lon += vel; view.lat = Math.max(-60, Math.min(70, view.lat + velLat));
+      vel *= Math.pow(0.04, dt); velLat *= Math.pow(0.04, dt);
+      if (!reduce && now - lastInteract > 3500 && Math.abs(vel) < 0.05) view.lon -= dt * 3.5;
+    }
+    globe.rotation.order = "XYZ";
+    globe.rotation.x = view.lat * Math.PI / 180;
+    globe.rotation.y = -(view.lon + (1 - ie) * 140) * Math.PI / 180;
+    globe.rotation.x += (1 - ie) * 0.35;
+
+    for (let i = arcs.length - 1; i >= 0; i--) {
+      const a = arcs[i]; a.t += dt;
+      const p = a.t / a.dur, u = a.mesh.material.uniforms;
+      u.uHead.value = Math.min(p, 1) + Math.max(0, p - 1);
+      u.uFade.value = p > 1 ? Math.max(0, 1 - (p - 1) * (a.followed ? 1 : 2.4)) : 1;
+      if (p >= 1 && !a.landed) {
+        a.landed = true; record(a.o); bucketNow++;
+        spawnRing(a.b, a.color, a.o.buyer.intl || a.followed ? 0.07 : 0.045, a.followed ? 2 : 1.2);
+        if (a.followed) showTrack(a.o, true);
+      }
+      if (p > (a.followed ? 2 : 1.45)) { globe.remove(a.mesh); a.mesh.geometry.dispose(); a.mesh.material.dispose(); arcs.splice(i, 1); }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i]; r.t += dt; const p = r.t / r.life;
+      r.m.scale.setScalar(0.001 + r.size * Math.sqrt(p)); r.m.material.opacity = Math.max(0, 1 - p);
+      if (p >= 1) { globe.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); }
+    }
+    window.__spark.uniforms.uTime.value = now / 1000;
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
