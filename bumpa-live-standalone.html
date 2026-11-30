@@ -15,10 +15,10 @@
   --blue: #3d5cff;
   --orange: #ff5a1f;
   --coral: #ff7a66;
-  --green: #19c37d;
-  --deep: #0b4d33;
+  --green: #009444;
+  --deep: #005a2a;
   --cream: #f6ebc4;
-  --green-soft: #c9f2dc;
+  --green-soft: #cdebd9;
   --sky: #d9e4ff;
   --peach: #ffe2d4;
   --gold: #f2b33d;
@@ -116,7 +116,7 @@ button { font: inherit; color: inherit; }
 .ticket .v svg { width: .66em; height: .66em; flex: none; }
 .ticket .k { font-size: 12px; font-weight: 700; text-transform: uppercase; margin-top: 6px; }
 .t-cream { background: var(--cream); color: var(--blue); }
-.t-green { background: var(--green); color: #062a1b; }
+.t-green { background: var(--green); color: #ffffff; }
 .t-sky { background: var(--sky); color: #1b2fb0; }
 .t-peach { background: var(--peach); color: #d6400b; }
 
@@ -144,8 +144,8 @@ button { font: inherit; color: inherit; }
 .area-chart svg { width: 100%; height: 100%; display: block; overflow: hidden; }
 .area-chart .rec { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--blue); }
 .area-chart .rec span { position: absolute; right: 0; top: -18px; font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; }
-.area-chart .end { position: absolute; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); transform: translateY(50%); box-shadow: 0 0 0 0 rgba(25, 195, 125, .5); animation: endPulse 2s infinite; }
-@keyframes endPulse { 70%, 100% { box-shadow: 0 0 0 10px rgba(25, 195, 125, 0); } }
+.area-chart .end { position: absolute; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); transform: translateY(50%); box-shadow: 0 0 0 0 rgba(0, 148, 68, .5); animation: endPulse 2s infinite; }
+@keyframes endPulse { 70%, 100% { box-shadow: 0 0 0 10px rgba(0, 148, 68, 0); } }
 .dots-canvas { width: 100%; height: 96px; display: block; }
 
 .milestone {
@@ -448,7 +448,7 @@ button { font: inherit; color: inherit; }
     { id: "In-store POS", color: "var(--orange)", w: 12 },
     { id: "Facebook", color: "var(--coral)", w: 6 },
   ];
-  const ARC_COLORS = [0xff5a1f, 0xffffff, 0x19c37d, 0xff7a66, 0x9fb2ff, 0xffc14d, 0x7cf0b4];
+  const ARC_COLORS = [0xff5a1f, 0xffffff, 0x009444, 0xff7a66, 0x9fb2ff, 0xffc14d, 0x7cf0b4];
 
   const pick = (arr) => { let t = 0; for (const a of arr) t += a.w; let r = Math.random() * t; for (const a of arr) if ((r -= a.w) <= 0) return a; return arr[arr.length - 1]; };
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -572,7 +572,7 @@ button { font: inherit; color: inherit; }
     drawBand(BAND1, "#f4f2f7", "#0b0a0f", "#0b0a0f", "#f4f2f7", [
       { t: "ORDERS PER MINUTE" }, { t: opm, pill: true }, { t: "SALES PER MINUTE" }, { t: spm, pill: true }, { t: "✶ BUMPA LIVE ✶" },
     ]);
-    drawBand(BAND2, "#19c37d", "#062a1b", "#062a1b", "#19c37d", [
+    drawBand(BAND2, "#009444", "#ffffff", "#ffffff", "#009444", [
       { t: "SHOPPERS TODAY" }, { t: fmt.format(shoppersToday), pill: true }, { t: "CYBER MONDAY" }, { t: "ITEMS PER MINUTE" }, { t: fmt.format(stats.items), pill: true },
     ]);
     // soft shadow the raised continents cast onto the sunken text layer
@@ -661,7 +661,7 @@ button { font: inherit; color: inherit; }
   {
     const lctx = landTex.getContext("2d");
     const pos = [], col = [], seed = [];
-    const palette = [0xffffff, 0xff5a1f, 0x19c37d, 0xffc14d, 0x7cf0d0, 0xff7a66].map(c => new THREE.Color(c));
+    const palette = [0xffffff, 0xff5a1f, 0x009444, 0xffc14d, 0x7cf0d0, 0xff7a66].map(c => new THREE.Color(c));
     let tries = 0;
     while (pos.length < 900 * 3 && tries++ < 20000) {
       const lat = Math.asin(rand(-0.85, 0.95)) * 180 / Math.PI, lon = rand(-180, 180);
@@ -842,14 +842,14 @@ button { font: inherit; color: inherit; }
       <span class="item"><span class="logo">bumpa</span><span class="tiny">• live</span></span><span class="star">✶</span>
       <span class="item"><span class="big num">${fmt.format(s.orders)}</span><span class="tiny">Orders<br>per min</span></span><span class="star">✶</span>
       <span class="item"><span class="big num">${fmt.format(ordersToday)}</span><span class="tiny">Orders<br>today</span></span><span class="star">✶</span>`);
-    const chipColors = [["#c9f2dc", "#0b4d33"], ["#19c37d", "#062a1b"], ["#ffe2d4", "#d6400b"], ["#f6ebc4", "#3d5cff"]];
+    const chipColors = [["#cdebd9", "#005a2a"], ["#009444", "#ffffff"], ["#ffe2d4", "#d6400b"], ["#f6ebc4", "#3d5cff"]];
     fillMarquee("mqB", "mqB2", lastOrders.slice(0, 4).map((o, i) => `<span class="chip" style="background:${chipColors[i % 4][0]};color:${chipColors[i % 4][1]}">${o.qty} ${o.item}</span><span class="item"><span class="logo">bumpa</span><span class="tiny">Just<br>bought</span></span>`).join(""));
     const intl = Object.entries(s.cities).filter(([n]) => BUYERS.find(b => b.name === n && b.intl)).reduce((t, [, v]) => t + v, 0);
     fillMarquee("mqC", "mqC2", `
       <span class="chip" style="background:#3d5cff;color:#fff">${fmt.format(intl)} diaspora orders / min</span>
       <span class="item"><span class="logo">bumpa</span><span class="tiny">per<br>minute</span></span>
       <span class="chip" style="background:#ff5a1f;color:#fff">${short(s.sales / Math.max(1, s.orders))} avg. order</span>
-      <span class="chip" style="background:#19c37d;color:#062a1b">${fmt.format(s.chans["WhatsApp"] || 0)} via WhatsApp</span>`);
+      <span class="chip" style="background:#009444;color:#fff">${fmt.format(s.chans["WhatsApp"] || 0)} via WhatsApp</span>`);
   }
 
   // Sales-per-minute area chart (a new point every 5 s, slid in from the right)
